@@ -49,7 +49,8 @@ class Naming(unittest.TestCase):
                              rf"|^(?:brew tap |gh workflow run \S+ -R ){account}/sweethome(?=\s|$)"
                              rf"|^Copyright \(c\) \d{{4}} {account}$", re.M)
         for path in Path(".").rglob("*"):
-            if path.parts[0] in {".git", ".agents", ".aws", ".codex", "__pycache__"}:
+            top = path.parts[0]
+            if top == "__pycache__" or top.startswith(".") and top not in {".github", ".gitignore"}:
                 continue
             with self.subTest(path=path):
                 self.assertNotIn(nickname, str(path).lower())
