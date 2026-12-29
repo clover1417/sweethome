@@ -34,7 +34,7 @@ def plan(state, kind, arch):
             older = dict(packages(before, old["version"]))
         for name, (current, _) in packages(spec, record["version"]):
             prior, filename = older.get(name, ("-", "-"))
-            yield name, current, prior, url, filename
+            yield name, current, prior, url, filename, old["digest"] if old else "-"
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-"""Stage one tested release. Only a verified snapshot can become current."""
+"""Build the signed package feeds."""
 import argparse
 import fcntl
 import json
@@ -15,7 +15,6 @@ from feeds import CONTRACT, require, sha, sign, verify
 
 APPS = Path(__file__).resolve().parent / "apps"
 HUB = "https://github.com/clover1417/sweethome"
-LEGACY = "https://github.com/clover1417/glim-dictionary"
 
 
 def version_tuple(version):
@@ -23,13 +22,9 @@ def version_tuple(version):
     return tuple(map(int, version.split(".")))
 
 
-def manifest(app, archive=False):
+def manifest(app):
     require(re.fullmatch("[a-z][a-z0-9-]*", app), "Invalid app")
     spec = tomllib.loads((APPS / f"{app}.toml").read_text())
-    old = spec.pop("archive", {})
-    if archive:
-        spec["license"] = old["license"]
-        spec["archived"] = True
     require(spec.get("license", "").strip(), f"{app}: license missing. Set it in apps/{app}.toml before publishing.")
     require(re.fullmatch(r"https://github\.com/[\w.-]+/" + app, spec["source"]), f"Check the source URL for {app}")
     require(spec["architectures"] == list(feeds.ARCHES)[:2], "Both Linux architectures required")
@@ -38,10 +33,10 @@ def manifest(app, archive=False):
     return spec
 
 
-def checked(folder, signed=True):
+def checked(folder, signed=True, pin=None):
     sums = folder / CONTRACT["checksums"]
     if signed:
-        verify(sums)
+        verify(sums, pin=pin)
     hashes = {}
     for line in sums.read_text().splitlines():
         match = re.fullmatch(r"([a-f0-9]{64})  ([A-Za-z0-9][A-Za-z0-9_.-]*)", line)
@@ -58,6 +53,7 @@ def handoff(source, spec, version, signed):
     files = names | {sums}
     if signed:
         files.add(sums + ".sig")
+    require(all(p.is_file() and not p.is_symlink() for p in source.iterdir()), "Invalid release file")
     difference = files ^ {p.name for p in source.iterdir()}
     require(not difference, f"Missing or unexpected downloads: {sorted(difference)}")
     hashes = checked(source, signed=signed)
@@ -73,8 +69,8 @@ def seal(folder):
     read_release(folder)
 
 
-def read_release(folder):
-    hashes = checked(folder)
+def read_release(folder, pin=None):
+    hashes = checked(folder, pin=pin)
     require(set(hashes) | {"SHA256SUMS", "SHA256SUMS.sig"} == {p.name for p in folder.iterdir()},
             "Release has unexpected files")
     require(len(hashes) + 2 <= 1000 and all(p.stat().st_size < 2**31 for p in folder.iterdir()),
@@ -83,26 +79,14 @@ def read_release(folder):
 
 
 def payload(record):
-    for name in feeds.filenames(record["spec"], record["version"]):
-        yield name
-        if name.endswith(".pkg.tar.zst"):
-            yield name + ".sig"
-
-
-def seed(source):
-    old = tomllib.loads((APPS / "glim.toml").read_text())["archive"]
-    require(sha(source / "SHA256SUMS") == old["checksums"], "Unexpected Glim archive")
-    hashes = checked(source)
-    record = dict(spec=manifest("glim", True), version=old["version"], tag="v" + old["version"],
-                  repository=old["repository"], checksums=old["checksums"])
-    require(set(payload(record)) <= hashes.keys(), "Incomplete Glim archive")
-    return record
+    for _, _, deb, rpm, pkg in feeds.native(record["spec"], record["version"]):
+        yield from (deb, rpm, pkg, pkg + ".sig")
 
 
 def desktop(folder, assets, record):
     spec, version = record["spec"], record["version"]
-    site = record["repository"]
-    url = site + "/releases/download/" + record["tag"]
+    site = spec["source"]
+    url = site + "/releases/download/" + CONTRACT["tag"].format(version=version)
     name = spec["packages"][0]
     if "windows" in spec:
         (folder / "bucket").mkdir(exist_ok=True)
@@ -113,13 +97,11 @@ def desktop(folder, assets, record):
         (tap / f"{name}.rb").write_text(feeds.mac(assets, spec, version, site, url))
 
 
-def generate(root, records, tag, new, legacy=False):
-    assets, metadata = root / "assets", root / "feeds"
-    metadata.mkdir()
-    url = f"{LEGACY if legacy else HUB}/releases/download/{tag}"
-    feeds.linux(assets, metadata, records, url, "glim" if legacy else "sweethome", new)
-    for record in records:
-        desktop(metadata, assets, record)
+def preflight(source, spec, version, work):
+    hashes = handoff(source, spec, version, signed=False)
+    record = dict(spec=spec, version=version)
+    desktop(work, source, record)
+    feeds.linux(source, work, [record], None, hashes, source=source, check_only=True)
 
 
 def pack(snapshot):
@@ -131,9 +113,9 @@ def pack(snapshot):
     seal(assets)
 
 
-def restore(snapshot):
+def restore(snapshot, pin=None):
     assets = snapshot / "assets"
-    read_release(assets)
+    read_release(assets, pin)
     state = json.loads((assets / "inventory.json").read_text())
     for record in state["apps"].values():
         require(record["spec"].get("license", "").strip(), "Missing inventory license")
@@ -141,46 +123,44 @@ def restore(snapshot):
     return state
 
 
-def bootstrap(snapshot, archive):
-    record = seed(archive)
-    assets = snapshot / "assets"
-    assets.mkdir()
-    for name in payload(record):
-        shutil.copyfile(archive / name, assets / name)
-    tag = "glim-v" + record["version"]
-    generate(snapshot, [record], tag, set())
-    state = {"tag": tag, "parent": None, "history": [], "apps": {"glim": record}}
-    (assets / "inventory.json").write_text(json.dumps(state, indent=2) + "\n")
-    pack(snapshot)
-
-
-def build(snapshot, app, version, source, previous=None, archive=None, provenance=None):
-    version_tuple(version)
-    spec = manifest(app)
-    expected = handoff(source, spec, version, signed=provenance is None)
-    names = expected.keys()
-    tag = f"{app}-v{version}"
-    assets = snapshot / "assets"
-    assets.mkdir()
-    state = {"apps": {}, "history": []}
-    if previous:
-        state = restore(previous)
-        archive = previous / "assets"
-    elif archive:
-        state["apps"]["glim"] = seed(archive)
+def update(state, app, version, spec):
     records = state["apps"]
     if app in records:
         old = records[app]
         require(version_tuple(version) > version_tuple(old["version"]), "Version already published or older")
         require(set(old["spec"]["packages"]) <= set(spec["packages"]), "Cannot drop a published package")
-        state["history"].append({k: old[k] for k in ("repository", "tag", "version")} |
-                                {"app": app, "packages": old["spec"]["packages"],
-                                 "pacman_release": old["spec"].get("pacman_release", 1)})
-    record = dict(spec=spec, version=version, repository=HUB, tag=tag,
+
+
+def build(snapshot, app, version, source, previous=None, provenance=None, pin=None):
+    version_tuple(version)
+    spec = manifest(app)
+    expected = handoff(source, spec, version, signed=provenance is None)
+    tag = f"{app}-v{version}"
+    assets, metadata = snapshot / "assets", snapshot / "feeds"
+    assets.mkdir()
+    metadata.mkdir()
+    state = restore(previous, pin) if previous else {"apps": {}, "history": []}
+    update(state, app, version, spec)
+    records = state["apps"]
+    if old := records.get(app):
+        state["history"].append({"app": app, "version": old["version"], "packages": old["spec"]["packages"],
+                                 "pacman_release": old["spec"].get("pacman_release", 1),
+                                 "tag": state["tag"], "repository": HUB,
+                                 "digest": sha(previous / "assets" / CONTRACT["checksums"])})
+    record = dict(spec=spec, version=version,
                   checksums=sha(source / CONTRACT["checksums"]), provenance=provenance)
     records[app] = record
+    signer = feeds.signing_key()
+    rotate = previous and state["signer"] != signer
+    state["signer"] = signer
     state["parent"] = state.get("tag")
     state["tag"] = tag
+    if previous:
+        with zipfile.ZipFile(previous / "assets/feeds.zip") as z:
+            for path in z.namelist():
+                if Path(path).parts[0] in {"Formula", "Casks", "bucket"}:
+                    z.extract(path, metadata)
+    desktop(metadata, source, record)
     packages, files = set(), set()
     for owner, item in records.items():
         for package in item["spec"]["packages"]:
@@ -189,32 +169,19 @@ def build(snapshot, app, version, source, previous=None, archive=None, provenanc
         for name in payload(item):
             require(name not in files, f"Asset collision: {name}")
             files.add(name)
-            if owner != app:
-                shutil.copyfile(archive / name, assets / name)
-    for name in names:
-        shutil.copyfile(source / name, assets / name)
-        require(sha(assets / name) == expected[name], f"Changed during staging: {name}")
-    generate(snapshot, records.values(), tag, set(names))
-    for name in names:
+            if name.endswith(".sig") and (owner == app or rotate):
+                continue
+            folder = source if owner == app else previous / "assets"
+            shutil.copyfile(folder / name, assets / name)
+            if owner == app:
+                require(sha(assets / name) == expected[name], f"Changed during staging: {name}")
+    feeds.linux(assets, metadata, records.values(), f"{HUB}/releases/download/{tag}", expected,
+                source=source, replace=rotate)
+    for name, digest in expected.items():
+        if name.endswith((".deb", ".pkg.tar.zst")):
+            require(sha(assets / name) == digest, f"Tested bytes changed: {name}")
         if not name.endswith(".rpm"):
-            require(sha(assets / name) == expected[name], f"Tested bytes changed: {name}")
-    if app == "glim":
-        # The old Pages job requires exactly two RPMs. Its latest release must stay Glim-only.
-        legacy = snapshot / "legacy"
-        old_assets = legacy / "assets"
-        old_assets.mkdir(parents=True)
-        for name in payload(record):
-            os.link(assets / name, old_assets / name)
-        compat = record | {"repository": LEGACY, "tag": "v" + version}
-        generate(legacy, [compat], compat["tag"], set(), legacy=True)
-        seal(old_assets)
-        # Keep enough signed data in the hub to resume after either repository switches.
-        shutil.copytree(legacy / "feeds", snapshot / "feeds/legacy/feeds")
-        extras = snapshot / "feeds/legacy/assets"
-        extras.mkdir()
-        for path in old_assets.iterdir():
-            if path.name not in files:
-                shutil.copyfile(path, extras / path.name)
+            require(sha(source / name) == digest, f"Source changed: {name}")
     (assets / "inventory.json").write_text(json.dumps(state, sort_keys=True, indent=2) + "\n")
     require({p.name for p in assets.iterdir() if p.name.endswith((".rpm", ".deb", ".zst"))}
             == {name for name in files if name.endswith((".rpm", ".deb", ".zst"))}, "Inventory mismatch")
@@ -230,7 +197,7 @@ def activate(root, snapshot):
     pending.replace(root / "current")
 
 
-def publish(root, app, version, source, archive=None, provenance=None):
+def publish(root, app, version, source, provenance=None):
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=True)
     version_tuple(version)
@@ -253,7 +220,7 @@ def publish(root, app, version, source, archive=None, provenance=None):
         else:
             with tempfile.TemporaryDirectory(dir=root, prefix=".stage-") as tmp:
                 stage = Path(tmp)
-                build(stage, app, version, source.resolve(), previous, archive, provenance)
+                build(stage, app, version, source.resolve(), previous, provenance)
                 stage.rename(target)
         activate(root, target)
     return target
@@ -265,12 +232,10 @@ if __name__ == "__main__":
     parser.add_argument("version")
     parser.add_argument("source", type=Path)
     parser.add_argument("store", type=Path)
-    parser.add_argument("--archive", type=Path, help="Signed Glim 0.3.0 release for the first snapshot")
     parser.add_argument("--key-home", required=True, type=Path)
     parser.add_argument("--fingerprint", default=feeds.KEY)
     args = parser.parse_args()
     os.environ["GNUPGHOME"] = str(args.key_home.resolve(strict=True))
-    if args.fingerprint == feeds.KEY and not (args.store / "current").is_symlink() and not args.archive:
-        parser.error("Initialize from the signed 0.3.0 release with --archive")
     feeds.KEY = args.fingerprint
-    print(publish(args.store, args.app, args.version, args.source, args.archive))
+    feeds.signing_key()
+    print(publish(args.store, args.app, args.version, args.source))

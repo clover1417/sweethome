@@ -67,7 +67,6 @@ jobs:
               if ($LASTEXITCODE -or (Test-Path $dir) -or (Test-Path $shim)) { throw "Failed to remove $name" }
             }
           }
-          if (!(Test-Path "$env:SCOOP/apps/glim-dictionary/current/bin/glim.exe")) { throw 'Missing Glim' }
   brew:
     runs-on: ${{ matrix.runner }}
     strategy:

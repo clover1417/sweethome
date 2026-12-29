@@ -17,9 +17,3 @@ architectures = ["arm64"]
 app = "Glim.app"
 bin = "glim"
 minimum = "sonoma"
-
-[archive]
-version = "0.3.0"
-license = "GPL-3.0-or-later"
-repository = "https://github.com/clover1417/glim-dictionary"
-checksums = "5e92047a35d70938f6c661102deb7646dfb65331bbe931ca5a08b7d216b4540a"

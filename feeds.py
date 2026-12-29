@@ -3,6 +3,7 @@ import email.utils
 import gzip
 import hashlib
 import json
+import os
 import plistlib
 import re
 import shutil
@@ -38,16 +39,55 @@ def sha(path):
         return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def verify(path, suffix=".sig"):
+class RetiredSigner(ValueError):
+    pass
+
+
+def verify(path, suffix=".sig", *, pin=None):
     status = output("gpg", "--quiet", "--batch", "--no-auto-key-retrieve", "--status-fd=1",
                     "--verify", str(path) + suffix, path)
-    signers = [line.split()[-1] for line in status.splitlines() if line.startswith("[GNUPG:] VALIDSIG ")]
-    require(signers == [KEY], f"Unexpected signer: {path}")
+    valid = [line.split() for line in status.splitlines() if line.startswith("[GNUPG:] VALIDSIG ")]
+    require(len(valid) == 1 and valid[0][-1] == KEY and "[GNUPG:] EXPSIG " not in status,
+            f"Unexpected signer: {path}")
+    if re.search(r"^\[GNUPG:\] (?:REVKEYSIG|EXPKEYSIG) ", status, re.M):
+        if not pin:
+            raise RetiredSigner(f"Expired or revoked signing subkey: {path}")
+        require(sha(path) == pin, "Snapshot differs from protected main")
+    else:
+        require(not pin, "Unexpected recovery digest")
+
+
+def key_records(rows):
+    result = {}
+    for row in rows.splitlines():
+        fields = row.split(":")
+        if fields[0] in ("sec", "ssb", "pub", "sub"):
+            key = fields
+        elif fields[0] == "fpr":
+            result[fields[9]] = key
+    return result
+
+
+def signing_key(home=None, public=None):
+    gpg = ["gpg", "--homedir", home or os.environ["GNUPGHOME"], "--no-options", "--batch"]
+    records = key_records(output(*gpg, "--with-colons", "--list-secret-keys", KEY))
+    require(records.pop(KEY)[14] == "#", "Keep the primary key out of CI.")
+    found = [f for f, row in records.items() if row[14] == "+"]
+    require(len(found) == 1, "CI needs exactly one signing subkey.")
+    sub = records[found[0]]
+    require(sub[11] == "s" and sub[6] and sub[1] not in ("e", "r", "d", "i"),
+            "Use a valid signing subkey with an expiry date.")
+    if public is not None:
+        certificate = subprocess.check_output([*gpg, "--export", KEY])
+        expected = subprocess.check_output([*gpg, "--dearmor"], input=public)
+        require(certificate == expected, "The signing subkey or its certificate is missing from main. "
+                "Push sweethome.asc and setup.sh together, then run Publish packages again.")
+    return found[0]
 
 
 def sign(path, suffix=".sig"):
     armor = [] if suffix == ".sig" else ["--armor"]
-    run("gpg", "--batch", "-u", KEY, *armor, "-o", str(path) + suffix, "--detach-sign", path)
+    run("gpg", "--batch", "-u", signing_key() + "!", *armor, "-o", str(path) + suffix, "--detach-sign", path)
     verify(path, suffix)
 
 
@@ -85,15 +125,13 @@ def filenames(spec, version):
         yield filename(spec, version, "portable", arch)
     for arch in spec.get("windows", {}).get("architectures", []):
         yield filename(spec, version, "windows", arch)
-        if not spec.get("archived"):
-            yield filename(spec, version, "installer", arch)
+        yield filename(spec, version, "installer", arch)
     if "mac" in spec:
         for arch in spec["mac"]["architectures"]:
             yield filename(spec, version, "mac", arch)
         if "app" not in spec["mac"]:
             yield filename(spec, version, "formula")
-    if not spec.get("archived"):
-        yield sbom_name(spec)
+    yield sbom_name(spec)
 
 
 def audit(path, names, notices=False):
@@ -167,7 +205,9 @@ def control(path, name, version, arch, portable):
         require(proc.returncode == 0 and digest == sha(archive), f"Debian payload mismatch: {path}")
         with tarfile.open(archive) as tar:
             audit(archive, tar.getnames(), notices=True)
-            header = tar.extractfile(f"opt/{portable}/bin/{portable}").read(20)
+            binary, = (m for m in tar if Path(m.name) == Path("opt", portable, "bin", portable))
+            require(binary.isfile(), f"Expected a regular executable: {archive}")
+            header = tar.extractfile(binary).read(20)
             require(header[:6] == b"\x7fELF\x02\x01" and
                     int.from_bytes(header[18:], "little") == {"x86_64": 62, "aarch64": 183}[arch],
                     f"Wrong ELF architecture: {archive}")
@@ -182,14 +222,14 @@ def apt(assets, records, origin):
     release.write_text(header + "Architectures: amd64 arm64\nSHA256:\n" + "".join(
         f" {sha(p)} {p.stat().st_size} {p.name}\n" for p in (index, packed)))
     signed = assets / "InRelease"
-    run("gpg", "--batch", "-u", KEY, "-o", signed, "--clearsign", release)
+    run("gpg", "--batch", "-u", signing_key() + "!", "-o", signed, "--clearsign", release)
     sign(release, ".gpg")
     require(subprocess.check_output(["gpg", "--quiet", "--batch", "--decrypt", signed], stderr=subprocess.PIPE) == release.read_bytes()
             and gzip.decompress(packed.read_bytes()) == index.read_bytes(), "APT verification failed")
 
 
-def pacman(assets, prefix, arch, packages):
-    repo = f"{prefix}-{arch}"
+def pacman(assets, arch, packages, *, check_only=False):
+    repo = f"sweethome-{arch}"
     with tempfile.TemporaryDirectory(dir=assets.parent) as tmp:
         run("repo-add", "-q", Path(tmp) / f"{repo}.db.tar.gz", *packages)
         for ext in ("db", "files"):
@@ -205,19 +245,23 @@ def pacman(assets, prefix, arch, packages):
                         found[fields["FILENAME"]] = (fields["NAME"], fields["VERSION"],
                                                      fields["ARCH"], fields["SHA256SUM"])
             require(found == {p.name: v for p, v in packages.items()}, f"Wrong package set: {path}")
-            sign(path)
+            if not check_only:
+                sign(path)
 
 
-def check_rpm(path, db, package, arch, version, new):
+def check_rpm(path, db, package, arch, version, new, *, check_only=False, replace=False):
     args = ["--dbpath", db]
     def query(fmt):
-        return output("rpm", *args, "-qp", "--qf", fmt, path)
+        return output("rpm", *args, "-qp", "--qf", fmt, *(["--nosignature"] if replace else []), path)
 
     identity = query("%{NAME} %{EPOCHNUM} %{VERSION} %{RELEASE} %{ARCH}")
     require(identity == f"{package} 0 {version} 1 {'noarch' if arch == 'any' else arch}", identity)
-    if new and query("%{RSAHEADER} %{DSAHEADER} %{SIGPGP} %{SIGGPG}") == "(none) (none) (none) (none)":
+    if replace or new and query("%{RSAHEADER} %{DSAHEADER} %{SIGPGP} %{SIGGPG}") == "(none) (none) (none) (none)":
+        if check_only:
+            run("rpmkeys", *args, "--nosignature", "-K", path)
+            return
         header = query("%{SHA256HEADER}")
-        run("rpmsign", *args, "--define", f"_openpgp_sign_id {KEY}", "--addsign", path)
+        run("rpmsign", *args, "--define", f"_openpgp_sign_id {signing_key()}!", "--resign" if replace else "--addsign", path)
         require(re.fullmatch("[a-f0-9]{64}", header) and query("%{SHA256HEADER}") == header,
                 f"RPM header or payload digest changed: {path}")
     checked = output("rpmkeys", *args, "-Kv", path)
@@ -244,7 +288,7 @@ def rpm_index(assets, repo, url):
     require(size < 1_000_000_000, f"Pages needs {size} bytes, over 1 GB")
 
 
-def linux(assets, feeds, records, url, prefix, new):
+def linux(assets, feeds, records, url, new, *, source=None, check_only=False, replace=False):
     debs, packages = [], {"x86_64": {}, "aarch64": {}}
     with tempfile.TemporaryDirectory(dir=assets.parent) as tmp:
         key, db = Path(tmp) / "key.asc", Path(tmp) / "db"
@@ -254,23 +298,27 @@ def linux(assets, feeds, records, url, prefix, new):
         for record in records:
             spec, version = record["spec"], record["version"]
             for name, arch, deb, rpm, pkg in native(spec, version):
-                debs.append(control(assets / deb, name, deb_version(spec, version), arch, spec.get("portable")))
-                check_rpm(assets / rpm, db, name, arch, version, rpm in new)
+                portable = spec.get("portable") if deb in new else None
+                debs.append(control((source if portable else assets) / deb, name, deb_version(spec, version),
+                                    arch, portable))
+                check_rpm(assets / rpm, db, name, arch, version, rpm in new, check_only=check_only, replace=replace and rpm not in new)
                 path = assets / pkg
                 if command := CONTRACT.get(name, {}).get("command"):
                     check_command(assets / deb, assets / rpm, path, command)
-                if pkg in new:
-                    sign(path)
-                else:
-                    verify(path)
+                if not check_only:
+                    if pkg in new or replace:
+                        sign(path)
+                    else:
+                        verify(path)
                 for cpu in packages:
                     if arch in (cpu, "any"):
                         pkgver = f"{version}-{spec.get('pacman_release', 1)}"
                         packages[cpu][path] = (name, pkgver, arch, sha(path))
-    apt(assets, debs, prefix.capitalize())
     for arch, files in packages.items():
-        pacman(assets, prefix, arch, files)
-    rpm_index(assets, feeds / "rpm", url)
+        pacman(feeds if check_only else assets, arch, files, check_only=check_only)
+    if not check_only:
+        apt(assets, debs, "Sweethome")
+        rpm_index(assets, feeds / "rpm", url)
 
 
 def windows(assets, spec, version, site, url):

@@ -5,8 +5,6 @@ set -euo pipefail
 work=$(mktemp -d)
 cat > "$work/plan"
 [[ -s $work/plan ]] || { echo "The inventory has no packages for this CPU." >&2; exit 1; }
-raw=https://raw.githubusercontent.com/clover1417/glim-dictionary/main
-
 check_version() {
     local found
     found=$(installed "$1")
@@ -21,18 +19,6 @@ if command -v apt-get >/dev/null; then
     installed() { dpkg-query -W -f='${Version}' "$1"; }
     upgrade_packages() { apt-get update --error-on=any && apt-get install -y --only-upgrade "$@"; }
     remove_packages() { apt-get purge -y "$@"; }
-
-    # An existing Glim installation must also update without running setup.
-    curl -fsSL "$raw/glim.sources" > "$work/glim.sources"
-    file=/etc/apt/sources.list.d/glim.sources
-    sed 's|releases/latest/download|releases/download/v0.3.0|' "$work/glim.sources" > "$file"
-    apt-get update --error-on=any
-    install_packages glim-dictionary=0.3.0
-    check_version glim-dictionary 0.3.0
-    cp "$work/glim.sources" "$file"
-    upgrade_packages glim-dictionary
-    check_version glim-dictionary "$(awk '$1=="glim-dictionary" {print $2}' "$work/plan")"
-    remove_packages glim-dictionary
 elif command -v pacman >/dev/null; then
     pacman-key --init
     pacman-key --populate
@@ -60,13 +46,11 @@ fi
 bash /feeds/setup.sh
 bash /feeds/setup.sh
 
-# Verify historical files against the signed checksums of their original tag.
-key=/etc/sweethome/key.asc
-gpg --batch --dearmor -o "$work/key.gpg" "$key"
-if command -v rpm >/dev/null; then rpm --import "$key"; fi
+# The inventory pins the checksums of old releases, including retired signatures.
+gpg --batch --dearmor -o "$work/key.gpg" /feeds/sweethome.asc
 names=() upgrades=() files=()
 declare -A current prior
-while read -r name version previous url file; do
+while read -r name version previous url file digest; do
     names+=("$name")
     current[$name]=$version
     if [[ $previous == - ]]; then
@@ -81,13 +65,22 @@ while read -r name version previous url file; do
         for sums in SHA256SUMS SHA256SUMS.sig; do
             curl -fsSL "$url/$sums" -o "$dir/$sums"
         done
-        gpgv --keyring "$work/key.gpg" "$dir/SHA256SUMS.sig" "$dir/SHA256SUMS"
+        echo "$digest  $dir/SHA256SUMS" | sha256sum --check --strict
+        gpgv --status-fd 1 --keyring "$work/key.gpg" "$dir/SHA256SUMS.sig" "$dir/SHA256SUMS" > "$dir/status"
     fi
     curl -fsSL "$url/$file" -o "$dir/$file"
     (cd "$dir" && awk -v file="$file" '$2==file' SHA256SUMS | sha256sum --check --strict)
-    if [[ $file == *.pkg.tar.zst ]]; then
+    # Only the pinned upgrade fixtures can have retired signatures.
+    if [[ $file == *.rpm ]] && command -v zypper >/dev/null && grep -Fq '[GNUPG:] REVKEYSIG ' "$dir/status"; then
+        rpm --delsign "$dir/$file"
+        install_previous() { zypper -n install --allow-unsigned-rpm "$@"; }
+    elif [[ $file == *.pkg.tar.zst ]]; then
         curl -fsSL "$url/$file.sig" -o "$dir/$file.sig"
-        gpgv --keyring "$work/key.gpg" "$dir/$file.sig" "$dir/$file"
+        (cd "$dir" && awk -v file="$file.sig" '$2==file' SHA256SUMS | sha256sum --check --strict)
+        gpgv --status-fd 1 --keyring "$work/key.gpg" "$dir/$file.sig" "$dir/$file" > "$work/status"
+        if grep -Eq '^\[GNUPG:\] (EXPKEYSIG|REVKEYSIG) ' "$work/status"; then
+            mv "$dir/$file.sig" "$dir/$file.historical"
+        fi
     fi
     files+=("$dir/$file")
 done < "$work/plan"
@@ -105,7 +98,7 @@ if (( ${#upgrades[@]} )); then
 fi
 install_packages "${names[@]}"
 for name in "${names[@]}"; do check_version "$name" "${current[$name]}"; done
-glim-dictionary --help
+if [[ -v current[glim-dictionary] ]]; then glim-dictionary --help; fi
 if [[ -v current[lunar-media] ]]; then test -x /usr/bin/lunar; fi
 remove_packages "${names[@]}"
 bash /feeds/setup.sh --remove
