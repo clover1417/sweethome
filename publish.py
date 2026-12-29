@@ -145,15 +145,14 @@ def build(snapshot, app, version, source, previous=None, provenance=None, pin=No
     if old := records.get(app):
         state["history"].append({"app": app, "version": old["version"], "packages": old["spec"]["packages"],
                                  "pacman_release": old["spec"].get("pacman_release", 1),
-                                 "tag": state["tag"], "repository": HUB,
-                                 "digest": sha(previous / "assets" / CONTRACT["checksums"])})
+                                 "tag": state["tag"], "digest": sha(previous / "assets" / CONTRACT["checksums"])})
     record = dict(spec=spec, version=version,
                   checksums=sha(source / CONTRACT["checksums"]), provenance=provenance)
     records[app] = record
     signer = feeds.signing_key()
     rotate = previous and state["signer"] != signer
     state["signer"] = signer
-    state["parent"] = state.get("tag")
+    state["parent"] = state["tag"] if previous else None
     state["tag"] = tag
     if previous:
         with zipfile.ZipFile(previous / "assets/feeds.zip") as z:
@@ -216,7 +215,7 @@ def publish(root, app, version, source, provenance=None):
             handoff(source, item["spec"], version, signed=provenance is None)
             if previous == target:
                 return target
-            require(state.get("parent") == (previous.name if previous else None), "Stale retry")
+            require(state["parent"] == (previous.name if previous else None), "Stale retry")
         else:
             with tempfile.TemporaryDirectory(dir=root, prefix=".stage-") as tmp:
                 stage = Path(tmp)

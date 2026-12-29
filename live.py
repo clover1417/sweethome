@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 import feeds
+from publish import HUB
 
 
 def plan(state, kind, arch):
@@ -29,7 +30,7 @@ def plan(state, kind, arch):
             continue
         older, url = {}, "-"
         if old := previous.get(app):
-            url = f"{old['repository']}/releases/download/{old['tag']}"
+            url = f"{HUB}/releases/download/{old['tag']}"
             before = spec | {"packages": old["packages"], "pacman_release": old["pacman_release"]}
             older = dict(packages(before, old["version"]))
         for name, (current, _) in packages(spec, record["version"]):

@@ -214,11 +214,11 @@ def control(path, name, version, arch, portable):
     return f"{text}\nFilename: ./{path.name}\nSize: {path.stat().st_size}\nSHA256: {sha(path)}\n\n"
 
 
-def apt(assets, records, origin):
+def apt(assets, records):
     index, packed, release = (assets / name for name in ("Packages", "Packages.gz", "Release"))
     index.write_text("".join(records))
     packed.write_bytes(gzip.compress(index.read_bytes(), mtime=0))
-    header = f"Origin: {origin}\nLabel: {origin}\nDate: {email.utils.formatdate(usegmt=True)}\n"
+    header = f"Origin: Sweethome\nLabel: Sweethome\nDate: {email.utils.formatdate(usegmt=True)}\n"
     release.write_text(header + "Architectures: amd64 arm64\nSHA256:\n" + "".join(
         f" {sha(p)} {p.stat().st_size} {p.name}\n" for p in (index, packed)))
     signed = assets / "InRelease"
@@ -317,7 +317,7 @@ def linux(assets, feeds, records, url, new, *, source=None, check_only=False, re
     for arch, files in packages.items():
         pacman(feeds if check_only else assets, arch, files, check_only=check_only)
     if not check_only:
-        apt(assets, debs, "Sweethome")
+        apt(assets, debs)
         rpm_index(assets, feeds / "rpm", url)
 
 

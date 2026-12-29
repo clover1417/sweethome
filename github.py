@@ -73,16 +73,16 @@ def collect(source, app, version):
     return {"commit": target["sha"], "invocation": invocation, "attestation": digest}
 
 
-def latest(repo):
-    if not json.loads(output("gh", "release", "list", "-R", slug(repo), "--limit", "1",
+def latest():
+    if not json.loads(output("gh", "release", "list", "-R", slug(HUB), "--limit", "1",
                              "--exclude-drafts", "--exclude-pre-releases", "--json", "tagName")):
         return None
-    return api(repo, "releases/latest")["tag_name"]
+    return api(HUB, "releases/latest")["tag_name"]
 
 
-def metadata_commit(repo, folder, tag):
-    head = api(repo, "git/ref/heads/main")["object"]["sha"]
-    base = api(repo, "git/commits/" + head)["tree"]["sha"]
+def metadata_commit(folder, tag):
+    head = api(HUB, "git/ref/heads/main")["object"]["sha"]
+    base = api(HUB, "git/commits/" + head)["tree"]["sha"]
     changes = []
     for path in sorted(folder.rglob("*")):
         if not path.is_file():
@@ -91,19 +91,19 @@ def metadata_commit(repo, folder, tag):
         if relative.parts[0] not in {"bucket", "Casks", "Formula", "inventory.json", "snapshot.sha256"}:
             continue
         require(path.stat().st_size < 100_000_000, f"Git object too large: {relative}")
-        blob = api(repo, "git/blobs", {"content": base64.b64encode(path.read_bytes()).decode(),
-                                       "encoding": "base64"})
+        blob = api(HUB, "git/blobs", {"content": base64.b64encode(path.read_bytes()).decode(),
+                                      "encoding": "base64"})
         changes.append({"path": str(relative), "mode": "100644", "type": "blob", "sha": blob["sha"]})
-    tree = api(repo, "git/trees", {"base_tree": base, "tree": changes})["sha"]
+    tree = api(HUB, "git/trees", {"base_tree": base, "tree": changes})["sha"]
     if tree == base:
         return head
-    return api(repo, "git/commits", {"message": " ".join(tag.rsplit("-v", 1)),
-                                     "tree": tree, "parents": [head]})["sha"]
+    return api(HUB, "git/commits", {"message": " ".join(tag.rsplit("-v", 1)),
+                                    "tree": tree, "parents": [head]})["sha"]
 
 
-def upload(repo, tag, assets, commit):
+def upload(tag, assets, commit):
     pub.read_release(assets)
-    args = ["-R", slug(repo)]
+    args = ["-R", slug(HUB)]
     releases = json.loads(output("gh", "release", "list", *args, "--json", "isDraft,tagName", "--limit", "100"))
     match = next((r for r in releases if r["tagName"] == tag), None)
     if match is None:
@@ -113,11 +113,11 @@ def upload(repo, tag, assets, commit):
     if release["isDraft"]:
         # Only incomplete drafts may be retried. Never replace assets of a published tag.
         run("gh", "release", "upload", tag, *args, "--clobber", *sorted(assets.iterdir()))
-    path = f"repos/{slug(repo)}/releases/{release['databaseId']}/assets?per_page=100"
+    path = f"repos/{slug(HUB)}/releases/{release['databaseId']}/assets?per_page=100"
     pages = json.loads(output("gh", "api", "--paginate", "--slurp", path))
     uploaded = {a["name"]: a["digest"] for page in pages for a in page}
     require(uploaded == {p.name: "sha256:" + sha(p) for p in assets.iterdir()}, "Draft differs from local snapshot")
-    require(release["isDraft"] or latest(repo) == tag, "Refusing to reactivate a historical tag")
+    require(release["isDraft"] or latest() == tag, "Refusing to reactivate a historical tag")
     return release["isDraft"]
 
 
@@ -132,12 +132,12 @@ def deploy(snapshot, pages):
         shutil.copyfile(rpm, pages / "rpm" / rpm.name)
     tag = state["tag"]
     (metadata / "snapshot.sha256").write_text(sha(assets / CONTRACT["checksums"]) + "\n")
-    commit = metadata_commit(HUB, metadata, tag)
-    draft = upload(HUB, tag, assets, commit)
-    require(latest(HUB) in (state["parent"], tag), "Stale inventory")
+    commit = metadata_commit(metadata, tag)
+    draft = upload(tag, assets, commit)
+    require(latest() in (state["parent"], tag), "Stale inventory")
     if draft:
         run("gh", "release", "edit", tag, "-R", slug(HUB), "--target", commit, "--draft=false", "--latest")
-    require(latest(HUB) == tag, "Release did not become latest")
+    require(latest() == tag, "Release did not become latest")
     if api(HUB, "git/ref/heads/main")["object"]["sha"] != commit:
         api(HUB, "git/refs/heads/main", {"sha": commit, "force": False}, "PATCH")
 
@@ -155,7 +155,7 @@ def publish(work, app, version, pages, approval=None):
         require(approval == identity, "The release changed after review")
     tag = f"{app}-v{version}"
     previous = pin = None
-    current = latest(HUB)
+    current = latest()
     if current:
         previous = work / "previous"
         run("gh", "release", "download", current, "-R", slug(HUB), "-D", previous / "assets")

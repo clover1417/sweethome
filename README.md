@@ -46,8 +46,6 @@ After that there's nothing new to learn. You install and update things the way y
 
 If your distro isn't in there, every app also has a portable build on its own release page. It runs just fine, it only lives by itself, so you're the one who has to remember to update it.
 
-And if you installed Glim back when it had a repository of its own, relax, that one keeps working. Setup recognises it and won't add a second copy.
-
 ### Moving out
 
 No hard feelings. It happens.

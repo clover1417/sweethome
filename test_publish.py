@@ -254,19 +254,11 @@ class Releases(unittest.TestCase):
         run("gpg", "--batch", "--yes", "--delete-secret-keys", key)
         run("gpg", "--batch", "--import", input=secret)
         feeds.signing_key()
-        apps = cls.root / "apps"
-        apps.mkdir()
-        for app, name in (("glim", "glim-dictionary"), ("other", "other")):
-            if app == "glim":
-                spec = (pub.APPS / "glim.toml").read_text().replace('license = ""', 'license = "MIT"')
-            else:
-                spec = ('name = "Other"\nlicense = "MIT"\narchitectures = ["x86_64","aarch64"]\n'
-                        'packages = ["other"]\nsource = "https://github.com/example/other"')
-            (apps / f"{app}.toml").write_text(spec)
+        apps = shutil.copytree(pub.APPS, cls.root / "apps")
+        (apps / "other.toml").write_text(
+            'name = "Other"\nlicense = "MIT"\narchitectures = ["x86_64","aarch64"]\n'
+            'packages = ["other"]\nsource = "https://github.com/example/other"')
         (apps / "blank.toml").write_text('license = ""')
-        for app in ("lunisolar", "mintop", "resa"):
-            text = (pub.APPS / f"{app}.toml").read_text()
-            (apps / f"{app}.toml").write_text(text.replace('license = ""', 'license = "Test-only"'))
         config = patch.object(pub, "APPS", apps)
         config.start()
         cls.addClassCleanup(config.stop)
@@ -341,6 +333,7 @@ cp "{files}/$(basename "$1")" "$2"
         self.release("old")
         parent = self.release("other")
         state = pub.restore(self.release("new"))
+        self.assertNotIn("repository", state["history"][0])
         for arch in ("x86_64", "aarch64"):
             for kind in ("deb", "rpm", "pacman"):
                 with self.subTest(arch=arch, kind=kind):
@@ -374,6 +367,7 @@ cp "{files}/$(basename "$1")" "$2"
         snapshot = self.release("old")
         self.assertEqual(list(pub.restore(snapshot)["apps"]), ["glim"])
         assets = snapshot / "assets"
+        self.assertIn("Origin: Sweethome\nLabel: Sweethome\n", (assets / "Release").read_text())
         public = self.root / "public.gpg"
         run("gpg", "--output", public, "--export", feeds.KEY)
         for path in [assets / "Release.gpg", assets / "InRelease", *assets.glob("*.sig"),
@@ -460,7 +454,7 @@ cp "{files}/$(basename "$1")" "$2"
             self.assertEqual(path, "contents/sweethome.asc?ref=main")
             return {"content": base64.b64encode(certificate.encode())}
 
-        with patch.multiple(github, collect=lambda *args: provenance, latest=lambda repo: None, api=api), \
+        with patch.multiple(github, collect=lambda *args: provenance, latest=lambda: None, api=api), \
                 patch.object(github, "deploy") as deploy:
             work = self.store
             work.mkdir()
@@ -483,7 +477,7 @@ cp "{files}/$(basename "$1")" "$2"
         self.store.mkdir()
         with patch.object(github, "api", side_effect=[{"object": {"sha": "head"}}, {"tree": {"sha": "base"}},
                                                       {"sha": "new"}, {"sha": "commit"}]) as api:
-            github.metadata_commit(pub.HUB, self.store, "glim-v0.4.0")
+            github.metadata_commit(self.store, "glim-v0.4.0")
             self.assertEqual(api.call_args.args[2]["message"], "glim 0.4.0")
 
     def test_rotation(self):
@@ -590,7 +584,7 @@ cp "{files}/$(basename "$1")" "$2"
         self.assertIn(f"Version: {version}-1\n", (assets / "Packages").read_text())
         # Stage Pages and the tap from the signed bundle, without any GitHub writes.
         pages = snapshot / "site"
-        with patch.multiple(github, latest=lambda repo: state["tag"], upload=lambda *args: False,
+        with patch.multiple(github, latest=lambda: state["tag"], upload=lambda *args: False,
                             metadata_commit=lambda *args: "head", api=lambda *args: {"object": {"sha": "head"}}):
             github.deploy(snapshot, pages)
         rpm = f"{stem}-1.x86_64.rpm"
@@ -718,25 +712,23 @@ cp "{files}/$(basename "$1")" "$2"
     def test_draft_failure_and_retry(self):
         self.release("old")
         snapshot = self.release("new")
-        heads = {pub.HUB: "glim-v1.2.3"}
-        branches = {repo: "old" for repo in heads}
+        head = "glim-v1.2.3"
+        branch = "old"
         fail = True
 
-        def upload(repo, tag, assets, commit):
+        def upload(tag, assets, commit):
             pub.read_release(assets)
             if fail:
                 raise InterruptedError
-            return heads[repo] != tag
+            return head != tag
 
         def api(repo, path, body=None, method=None):
+            nonlocal branch
+            self.assertEqual(repo, pub.HUB)
             if body:
                 self.assertFalse(body["force"])
-                branches[repo] = body["sha"]
-            return {"object": {"sha": branches[repo]}}
-
-        def promote(*args):
-            self.assertEqual(args[1:3], ("release", "edit"))
-            heads["https://github.com/" + args[5]] = args[3]
+                branch = body["sha"]
+            return {"object": {"sha": branch}}
 
         def attempt(n):
             restored = self.root / f"attempt{n}"
@@ -744,16 +736,16 @@ cp "{files}/$(basename "$1")" "$2"
             github.deploy(restored, restored / "site")
             self.assertEqual(len(list((restored / "site/rpm").glob("*.rpm"))), 2)
 
-        with patch.multiple(github, latest=heads.get, upload=upload, run=promote, api=api,
-                            metadata_commit=lambda repo, folder, tag: tag):
+        with patch.multiple(github, latest=lambda: head, upload=upload, api=api,
+                            metadata_commit=lambda folder, tag: tag), patch.object(github, "run") as promote:
             with self.assertRaises(InterruptedError):
                 attempt(1)
-            self.assertEqual(heads[pub.HUB], "glim-v1.2.3")
-            self.assertEqual(set(branches.values()), {"old"})
+            self.assertEqual(branch, "old")
             fail = False
-            heads[pub.HUB] = "glim-v1.2.4"
+            head = "glim-v1.2.4"
             attempt(2)
-            self.assertEqual(heads, branches)
+            promote.assert_not_called()
+            self.assertEqual(head, branch)
 
     def test_setup(self):
         for manager, path in (("apt-get", "apt/sources.list.d/sweethome.sources"),
@@ -793,7 +785,7 @@ cp "{files}/$(basename "$1")" "$2"
                 self.assertNotEqual(denied.returncode, 0)
                 self.assertIn("Check the published fingerprint", denied.stderr)
                 self.assertFalse(config.exists())
-                key.write_text(output("gpg", "--armor", "--export", "Owner") + "\n")
+                key.write_text(owner)
                 command = {"apt-get": "apt install", "dnf": "dnf install", "zypper": "zypper install",
                            "pacman": "pacman -Syu"}[manager]
                 added = run(*cmd, env=env, text=True, capture_output=True).stdout
@@ -806,7 +798,8 @@ cp "{files}/$(basename "$1")" "$2"
                 if manager in ("dnf", "zypper"):
                     self.assertEqual(config.read_text().splitlines()[0], "[sweethome]")
                 self.assertIn("sweethome", config.read_text())
-                self.assertTrue((etc / "sweethome/key.asc").is_file())
+                trusted = etc / "sweethome/key.asc"
+                self.assertEqual(sha(trusted), sha(key))
                 config.write_bytes(initial + b"# edit\n")
                 self.assertNotEqual(subprocess.run(cmd, env=env, capture_output=True).returncode, 0)
                 refused = subprocess.run([*cmd, "--remove"], env=env, capture_output=True, text=True)
@@ -814,48 +807,32 @@ cp "{files}/$(basename "$1")" "$2"
                 self.assertIn("Back up your edits", refused.stderr)
                 self.assertEqual(config.read_bytes(), initial + b"# edit\n")
                 config.write_bytes(initial)
+                before = sha(key)
+                key.write_text(owner + "\n")
+                script.write_text(script.read_text().replace(before, sha(key)))
+                run(*cmd, env=env)
+                self.assertEqual(config.read_bytes(), initial)
+                self.assertEqual(sha(trusted), sha(key))
+                if manager == "pacman":
+                    self.assertEqual(main.read_text(), "[options]\nInclude = /etc/pacman.d/sweethome.conf\n")
+                trusted.write_text("edited")
+                self.assertNotEqual(subprocess.run(cmd, env=env, capture_output=True).returncode, 0)
+                self.assertNotEqual(subprocess.run([*cmd, "--remove"], env=env, capture_output=True).returncode, 0)
+                self.assertEqual(trusted.read_text(), "edited")
+                shutil.copyfile(key, trusted)
                 removed = run(*cmd, "--remove", env=env, capture_output=True, text=True).stdout
                 self.assertIn("Removed the sweethome repository", removed)
                 self.assertFalse((etc / "sweethome").exists())
                 run(*cmd, "--remove", env=env)
                 self.assertFalse(config.exists())
                 self.assertEqual(main.read_text(), "[options]\n")
-                old = config.with_name(config.name.replace("sweethome", "glim"))
-                legacy = "https://github.com/clover1417/glim-dictionary/releases/latest/download"
-                if manager == "pacman":
-                    main.write_text("[options]\nInclude = /etc/pacman.d/glim.conf\n")
-                    old.write_text(f"[glim-{os.uname().machine}]\nSigLevel = Required\nServer = {legacy}\n")
-                elif manager == "apt-get":
-                    block = "".join(" " + (line or ".") + "\n" for line in public.read_text().splitlines())
-                    old.write_text(f"Types: deb\nURIs: {legacy}/\nSuites: ./\nArchitectures: amd64 arm64\nSigned-By:\n" + block)
-                    # Match the old embedded certificate.
-                    script.write_text(script.read_text().replace("e63284a8c0cca4e39b9d64281a74f639317690f716a471efaf8dd30fe5d7819d", sha(old)))
-                else:
-                    old.write_text("[glim-dictionary]\nname=Glim\nbaseurl=https://clover1417.github.io/glim-dictionary/rpm/\n"
-                                   "enabled=1\nautorefresh=1\ngpgcheck=1\nrepo_gpgcheck=1\n"
-                                   "gpgkey=https://raw.githubusercontent.com/clover1417/glim-dictionary/main/glim.asc\n")
-                original = old.read_bytes()
-                old.write_bytes(original + b"# edit\n")
-                self.assertNotEqual(subprocess.run(cmd, env=env, capture_output=True).returncode, 0)
-                self.assertEqual(old.read_bytes(), original + b"# edit\n")
-                old.write_bytes(original)
-                run(*cmd, env=env)
+                duplicate = config.with_stem("another")
+                duplicate.write_bytes(initial)
+                denied = subprocess.run(cmd, env=env, capture_output=True, text=True)
+                self.assertNotEqual(denied.returncode, 0)
+                self.assertIn("already listed", denied.stderr)
                 self.assertFalse(config.exists())
-                self.assertIn("sweethome", old.read_text())
-                self.assertNotIn(legacy, old.read_text())
-                before = sha(key)
-                key.write_text(owner + "\n")
-                script.write_text(script.read_text().replace(before, sha(key)))
-                run(*cmd, env=env)
-                trusted = etc / "sweethome/key.asc"
-                self.assertEqual(sha(trusted), sha(key))
-                trusted.write_text("edited")
-                self.assertNotEqual(subprocess.run(cmd, env=env, capture_output=True).returncode, 0)
-                self.assertEqual(trusted.read_text(), "edited")
-                shutil.copyfile(key, trusted)
-                run(*cmd, "--remove", env=env)
-                self.assertFalse(old.exists())
-                self.assertEqual(main.read_text(), "[options]\n")
+                self.assertEqual(duplicate.read_bytes(), initial)
 
     def test_changed(self):
         source = shutil.copytree(self.other, self.root / "changed")
