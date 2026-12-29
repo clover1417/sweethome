@@ -42,11 +42,11 @@ class Naming(unittest.TestCase):
                 self.assertIn(name, files)
 
     def test_no_personal_names(self):
-        account = "https://github.com/clover1417/homegrown".split("/")[3]
+        account = "https://github.com/clover1417/sweethome".split("/")[3]
         nickname = account.rstrip("0123456789")
         allowed = re.compile(rf"https://(?:(?:github\.com|raw\.githubusercontent\.com)/{account}/"
                              rf"|{account}\.github\.io/)"
-                             rf"|^(?:brew tap |gh workflow run \S+ -R ){account}/homegrown(?=\s|$)"
+                             rf"|^(?:brew tap |gh workflow run \S+ -R ){account}/sweethome(?=\s|$)"
                              rf"|^Copyright \(c\) \d{{4}} {account}$", re.M)
         for path in Path(".").rglob("*"):
             if path.parts[0] in {".git", ".agents", ".aws", ".codex", "__pycache__"}:
@@ -245,7 +245,7 @@ class Releases(unittest.TestCase):
 
     @unittest.skipUnless(os.geteuid() == 0, "pacman needs a disposable root namespace")
     def test_old_address(self):
-        for channel in ("legacy", "homegrown"):
+        for channel in ("legacy", "sweethome"):
             with self.subTest(channel=channel):
                 self.store = self.root / channel
                 self.pacman_upgrade(channel == "legacy")
@@ -268,7 +268,7 @@ LogFile = {work}/log
 GPGDir = {os.environ["GNUPGHOME"]}
 XferCommand = /bin/bash {work}/fetch %u %o
 
-[{"glim" if legacy else "homegrown"}-x86_64]
+[{"glim" if legacy else "sweethome"}-x86_64]
 SigLevel = Required
 Server = {base}
 """)
@@ -600,9 +600,9 @@ cp "{files}/$(basename "$1")" "$2"
 
     def test_setup(self):
         old_repo = Path("../glim-dictionary")
-        for manager, path in (("apt-get", "apt/sources.list.d/homegrown.sources"),
-                              ("dnf", "yum.repos.d/homegrown.repo"), ("zypper", "zypp/repos.d/homegrown.repo"),
-                              ("pacman", "pacman.d/homegrown.conf")):
+        for manager, path in (("apt-get", "apt/sources.list.d/sweethome.sources"),
+                              ("dnf", "yum.repos.d/sweethome.repo"), ("zypper", "zypp/repos.d/sweethome.repo"),
+                              ("pacman", "pacman.d/sweethome.conf")):
             with self.subTest(manager=manager):
                 root = self.store / manager
                 tools = root / "usr/bin"
@@ -632,14 +632,14 @@ cp "{files}/$(basename "$1")" "$2"
                 command = {"apt-get": "apt install", "dnf": "dnf install", "zypper": "zypper install",
                            "pacman": "pacman -Syu"}[manager]
                 added = run(*cmd, env=env, text=True, capture_output=True).stdout
-                self.assertIn("Added the homegrown repository", added)
+                self.assertIn("Added the sweethome repository", added)
                 self.assertIn(f"sudo {command} glim-dictionary", added)
                 self.assertIn("--remove", added)
                 initial = config.read_bytes()
                 self.assertIn("already set up", run(*cmd, env=env, text=True, capture_output=True).stdout)
                 self.assertEqual(config.read_bytes(), initial)
-                self.assertIn("homegrown", config.read_text())
-                self.assertTrue((etc / "homegrown/key.asc").is_file())
+                self.assertIn("sweethome", config.read_text())
+                self.assertTrue((etc / "sweethome/key.asc").is_file())
                 config.write_bytes(initial + b"# edit\n")
                 refused = subprocess.run([*cmd, "--remove"], env=env, capture_output=True, text=True)
                 self.assertNotEqual(refused.returncode, 0)
@@ -647,13 +647,13 @@ cp "{files}/$(basename "$1")" "$2"
                 self.assertEqual(config.read_bytes(), initial + b"# edit\n")
                 config.write_bytes(initial)
                 removed = run(*cmd, "--remove", env=env, capture_output=True, text=True).stdout
-                self.assertIn("Removed the homegrown repository", removed)
-                self.assertFalse((etc / "homegrown").exists())
+                self.assertIn("Removed the sweethome repository", removed)
+                self.assertFalse((etc / "sweethome").exists())
                 run(*cmd, "--remove", env=env)
                 self.assertFalse(config.exists())
                 self.assertEqual(main.read_text(), "[options]\n")
                 if old_repo.is_dir():
-                    old = config.with_name(config.name.replace("homegrown", "glim"))
+                    old = config.with_name(config.name.replace("sweethome", "glim"))
                     if manager == "pacman":
                         main.write_text("[options]\nInclude = /etc/pacman.d/glim.conf\n")
                         old.write_text(f"[glim-{os.uname().machine}]\nSigLevel = Required\nServer = "
@@ -664,7 +664,7 @@ cp "{files}/$(basename "$1")" "$2"
                     run(*cmd, env=env)
                     run(*cmd, env=env)
                     self.assertFalse(config.exists())
-                    self.assertIn("homegrown", old.read_text())
+                    self.assertIn("sweethome", old.read_text())
                     run(*cmd, "--remove", env=env)
                     self.assertEqual(old.read_bytes(), original)
 

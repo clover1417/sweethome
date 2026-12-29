@@ -61,7 +61,7 @@ bash /feeds/setup.sh
 bash /feeds/setup.sh
 
 # Verify historical files against the signed checksums of their original tag.
-key=/etc/homegrown/key.asc
+key=/etc/sweethome/key.asc
 gpg --batch --dearmor -o "$work/key.gpg" "$key"
 if command -v rpm >/dev/null; then rpm --import "$key"; fi
 names=() upgrades=() files=()

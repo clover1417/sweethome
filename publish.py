@@ -14,7 +14,7 @@ import feeds
 from feeds import CONTRACT, require, sha, sign, verify
 
 APPS = Path(__file__).resolve().parent / "apps"
-HUB = "https://github.com/clover1417/homegrown"
+HUB = "https://github.com/clover1417/sweethome"
 LEGACY = "https://github.com/clover1417/glim-dictionary"
 
 
@@ -117,7 +117,7 @@ def generate(root, records, tag, new, legacy=False):
     assets, metadata = root / "assets", root / "feeds"
     metadata.mkdir()
     url = f"{LEGACY if legacy else HUB}/releases/download/{tag}"
-    feeds.linux(assets, metadata, records, url, "glim" if legacy else "homegrown", new)
+    feeds.linux(assets, metadata, records, url, "glim" if legacy else "sweethome", new)
     for record in records:
         desktop(metadata, assets, record)
 

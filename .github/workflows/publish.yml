@@ -19,7 +19,7 @@ concurrency:
   queue: max
 jobs:
   publish:
-    if: github.event.repository.html_url == 'https://github.com/clover1417/homegrown' && github.ref == 'refs/heads/main' && github.ref_protected
+    if: github.event.repository.html_url == 'https://github.com/clover1417/sweethome' && github.ref == 'refs/heads/main' && github.ref_protected
     environment: package-signing
     runs-on: ubuntu-24.04
     container: archlinux:base

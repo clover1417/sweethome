@@ -9,7 +9,7 @@ One rule runs through all of this: people get the exact files that were tested. 
 5. Fresh machines then install from the live addresses. The Linux ones also update from the version before, and the Windows and Mac ones start each app and remove it again.
 
 ```sh
-gh workflow run publish.yml -R clover1417/homegrown -f app=mintop -f version=0.1.0 -f run=123456789
+gh workflow run publish.yml -R clover1417/sweethome -f app=mintop -f version=0.1.0 -f run=123456789
 ```
 
 Releases wait in line, so two at once can't lose each other. If one stops halfway, start it again.

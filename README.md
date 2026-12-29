@@ -1,6 +1,14 @@
-# homegrown
+# sweethome
 
-The place my apps come from. Add it once and your package manager installs them, updates them and forgets I was ever involved.
+Every package in here is related to every other package in here.
+
+In a normal package repository you get a few thousand strangers who have never met, politely depending on each other. This one is a family. They all have the same parent. One parent, and we don't talk about how that worked. They grew up in the same house, they share one key to the front door, and at night they fight over the same four gigabytes of video memory.
+
+Glim is the eldest, and used to live alone in a repository across the street. mintop is the nosy one, who knows what everybody is eating and how many megabytes of it. Lunar and Solar are the twins. Resa eats ads at the dinner table with its mouth open, and nobody has managed to make it stop. I tried drawing the family tree once, and it came out as a straight line. If you're from Alabama, you're probably wondering what the problem is.
+
+You move in once. After that apt, dnf, zypper, pacman, Homebrew or Scoop knows where my apps live and keeps them updated along with everything else, and you never have to think about me again. On a Mac this technically makes it Sweet Homebrew Alabama, and yes, I renamed an entire repository for that sentence.
+
+## Meet the family
 
 | App | What it's for | Package |
 | --- | --- | --- |
@@ -9,23 +17,23 @@ The place my apps come from. Add it once and your package manager installs them,
 | [Resa](https://github.com/clover1417/resa) | Block stinky ads in every app that uses the system proxy | `resa`. On Linux the window is a separate package, `resa-desktop` |
 | [Lunar and Solar](https://github.com/clover1417/lunar-solar) | View, play and edit media, capture and record the screen. Linux only | `lunar-media`, `solar`. Arch wants [every part by name](https://github.com/clover1417/lunar-solar#install) |
 
-An app shows up here after its first release.
+An app only moves in after its first release. If you try to install one of them and nobody answers, it's still upstairs getting dressed.
 
-## Linux
+## Moving in on Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/clover1417/homegrown/main/setup.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/clover1417/sweethome/main/setup.sh | sudo bash
 ```
 
-It works with apt, dnf, zypper and pacman, on x86_64 and ARM64. It adds one repository and one signing key, tells you the command to install an app, and stops there. Nothing gets installed that you didn't ask for.
+That works with apt, dnf, zypper and pacman, on x86_64 and ARM64. It adds one repository and one signing key, tells you the command for installing an app, and then it stops talking. Nothing gets installed that you didn't ask for.
 
-Running a script from the internet as root deserves a look first. [It fits on a few screens](setup.sh). The key it accepts is:
+Now, somebody on the internet just asked you to run a script as root and told you you're family. That deserves a look first. [The whole script](setup.sh) fits on a few screens, so read it with your coffee, I'll wait. The only key it accepts is this one:
 
 ```text
 7D2E A9B1 09AA 2F88 BCB8  A5CC 8DA9 979C 3F77 576C
 ```
 
-Then, for example:
+After that there's nothing new to learn. You install and update things the way you always have:
 
 | Your system | Install | Update |
 | --- | --- | --- |
@@ -34,48 +42,50 @@ Then, for example:
 | openSUSE | `sudo zypper install mintop` | `sudo zypper update` |
 | Arch, CachyOS | `sudo pacman -Syu mintop` | `sudo pacman -Syu` |
 
-Another distro? Each app has a portable build on its own release page. That one you update yourself.
+If your distro isn't in there, every app also has a portable build on its own release page. It runs just fine, it only lives by itself, so you're the one who has to remember to update it.
 
-Already installed Glim from its own repository? It keeps working. Setup recognises it and won't add a second copy.
+And if you installed Glim back when it had a repository of its own, relax, that one keeps working. Setup recognises it and won't add a second copy.
 
-Changed your mind:
+### Moving out
+
+No hard feelings. It happens.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/clover1417/homegrown/main/setup.sh | sudo bash -s -- --remove
+curl -fsSL https://raw.githubusercontent.com/clover1417/sweethome/main/setup.sh | sudo bash -s -- --remove
 ```
 
-The repository and key go away. Apps you installed stay until you remove them.
+The repository and the key go away, and the apps you installed stay until you remove them. You get to keep the kids.
 
 ## macOS
 
 ```sh
-brew tap clover1417/homegrown https://github.com/clover1417/homegrown
+brew tap clover1417/sweethome https://github.com/clover1417/sweethome
 brew install mintop
 ```
 
-Removing Resa? Run `resa cleanup` first, then `brew uninstall resa`. The cleanup puts your proxy settings back and removes the certificate. Homebrew can't run it for you.
+Resa needs a little more care on the way out. Run `resa cleanup` first and `brew uninstall resa` after. The cleanup puts your proxy settings back and removes the certificate, and Homebrew has no way of running it for you. Please don't skip it. Leftover proxy settings are a terrible way to find out what your evening is going to be about.
 
-I don't pay Apple for a developer account, so these builds aren't notarized. Homebrew checks each download against the checksum published here.
+I don't pay Apple for a developer account, so these builds aren't notarized. What you get in its place is Homebrew checking every download against the checksum published here.
 
 ## Windows
 
-With [Scoop](https://scoop.sh):
+You'll want [Scoop](https://scoop.sh) for this:
 
 ```powershell
-scoop bucket add homegrown https://github.com/clover1417/homegrown
-scoop install homegrown/mintop
+scoop bucket add sweethome https://github.com/clover1417/sweethome
+scoop install sweethome/mintop
 ```
 
-Here Scoop runs Resa's cleanup when you uninstall it.
+Scoop is the well behaved one when it comes to Resa. It runs the cleanup by itself when you uninstall.
 
-Prefer a normal installer? Get the `.exe` from the app's release page.
+And if all you want is a normal installer with a Next button, take the `.exe` from the app's release page. Nobody here will judge you.
 
 ## Something broke?
 
-If an app misbehaves, tell that app. If it won't install or update, [tell me here](https://github.com/clover1417/homegrown/issues) with your distro and the full message.
+If an app misbehaves, go and tell that app, because it's the only one who can do anything about it. If an app won't install or won't update, that one's on the house, so [tell me here](https://github.com/clover1417/sweethome/issues). Bring the name of your distro and the full message, including the boring parts. The boring parts are usually where it is.
 
-How releases get in here is in [RELEASING.md](RELEASING.md).
+How an app gets from its own repository into this one is written down in [RELEASING.md](RELEASING.md).
 
 ## License
 
-[MIT](LICENSE). If you want a repository like this for your own apps, take it.
+[MIT](LICENSE). If you want a house like this for your own apps, take the blueprints.

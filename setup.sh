@@ -5,10 +5,10 @@ die() { echo "$*" >&2; exit 1; }
 trap 'die "Setup failed. Check the error above and your access to /etc, then run setup again."' ERR
 
 fingerprint=7D2EA9B109AA2F88BCB8A5CC8DA9979C3F77576C
-download=https://github.com/clover1417/homegrown/releases/latest/download
+download=https://github.com/clover1417/sweethome/releases/latest/download
 old=https://github.com/clover1417/glim-dictionary/releases/latest/download
 keyurl=https://raw.githubusercontent.com/clover1417/glim-dictionary/main/glim.asc
-pages=https://clover1417.github.io/homegrown/rpm/
+pages=https://clover1417.github.io/sweethome/rpm/
 root=
 if [[ ${1-} == --root ]]; then
     [[ -d ${2-} ]] || die "The system folder is missing. Supply an existing folder after --root."
@@ -17,24 +17,24 @@ if [[ ${1-} == --root ]]; then
     shift 2
 fi
 [[ -n $root || $EUID == 0 ]] || die "Setup needs permission to write to /etc. Run it with sudo."
-[[ $# == 0 || ($# == 1 && $1 == --remove) ]] || die "Unknown option. Run setup.sh to add homegrown or setup.sh --remove to undo it."
+[[ $# == 0 || ($# == 1 && $1 == --remove) ]] || die "Unknown option. Run setup.sh to add sweethome or setup.sh --remove to undo it."
 etc=$root/etc
-state=$etc/homegrown
+state=$etc/sweethome
 pacconf=$etc/pacman.conf
-include='Include = /etc/pacman.d/homegrown.conf'
+include='Include = /etc/pacman.d/sweethome.conf'
 check_settings() {
-    (cd "$etc" && sha256sum --check --quiet homegrown/managed) ||
-        die "The homegrown files changed. Back up your edits and restore the listed files before trying again."
+    (cd "$etc" && sha256sum --check --quiet sweethome/managed) ||
+        die "The sweethome files changed. Back up your edits and restore the listed files before trying again."
     read -r _ filename < "$state/managed"
 }
 if [[ ${1-} == --remove ]]; then
     if [[ ! -f $state/managed ]]; then
-        echo "There is no homegrown repository to remove."
+        echo "There is no sweethome repository to remove."
         exit 0
     fi
     check_settings
     if [[ -f $state/include ]]; then
-        sed -i '\|^Include = /etc/pacman\.d/homegrown\.conf$|d' "$pacconf"
+        sed -i '\|^Include = /etc/pacman\.d/sweethome\.conf$|d' "$pacconf"
         rm "$state/include"
     fi
     if [[ -f $state/key-added ]]; then
@@ -49,7 +49,7 @@ if [[ ${1-} == --remove ]]; then
     fi
     rm "$state/managed" "$state/key.asc"
     rmdir "$state"
-    echo "Removed the homegrown repository. Your installed apps are still in place."
+    echo "Removed the sweethome repository. Your installed apps are still in place."
     exit 0
 fi
 
@@ -79,18 +79,18 @@ explain() {
     if [[ -f $0 ]]; then
         printf 'To remove the repository: sudo bash %q --remove\n' "$0"
     else
-        echo "To remove the repository: curl -fsSL https://raw.githubusercontent.com/clover1417/homegrown/main/setup.sh | sudo bash -s -- --remove"
+        echo "To remove the repository: curl -fsSL https://raw.githubusercontent.com/clover1417/sweethome/main/setup.sh | sudo bash -s -- --remove"
     fi
 }
 refresh_apt() {
     if [[ $manager == apt-get && -z $root ]]; then
         apt-get -qq -o "Dir::Etc::sourcelist=$etc/$filename" -o Dir::Etc::sourceparts=- update --error-on=any ||
-            die "APT could not refresh homegrown. Check your connection and run sudo apt update before installing an app."
+            die "APT could not refresh sweethome. Check your connection and run sudo apt update before installing an app."
     fi
 }
 if [[ -f $state/managed ]]; then
     check_settings
-    echo "The homegrown repository is already set up for $manager."
+    echo "The sweethome repository is already set up for $manager."
     explain
     refresh_apt
     exit 0
@@ -115,36 +115,36 @@ fi
 shopt -s nullglob
 case $manager in
     apt-get)
-        filename=apt/sources.list.d/homegrown.sources
+        filename=apt/sources.list.d/sweethome.sources
         configs=("$etc"/apt/sources.list "$etc"/apt/sources.list.d/*.{list,sources})
         cat > "$tmp/repo" <<EOF
 Types: deb
 URIs: $download/
 Suites: ./
 Architectures: amd64 arm64
-Signed-By: /etc/homegrown/key.asc
+Signed-By: /etc/sweethome/key.asc
 EOF
         ;;
     dnf|zypper)
         dir=yum.repos.d
         if [[ $manager == zypper ]]; then dir=zypp/repos.d; fi
-        filename=$dir/homegrown.repo
+        filename=$dir/sweethome.repo
         configs=("$etc/$dir"/*.repo)
         cat > "$tmp/repo" <<EOF
-[homegrown]
-name=homegrown
+[sweethome]
+name=sweethome
 baseurl=$pages
 enabled=1
 autorefresh=1
 gpgcheck=1
 repo_gpgcheck=1
-gpgkey=file:///etc/homegrown/key.asc
+gpgkey=file:///etc/sweethome/key.asc
 EOF
         ;;
     pacman)
-        filename=pacman.d/homegrown.conf
+        filename=pacman.d/sweethome.conf
         configs=("$pacconf" "$etc"/pacman.d/*.conf)
-        printf '[homegrown-%s]\nSigLevel = Required\nServer = %s\n' "$cpu" "$download" > "$tmp/repo"
+        printf '[sweethome-%s]\nSigLevel = Required\nServer = %s\n' "$cpu" "$download" > "$tmp/repo"
         printf '[glim-%s]\nSigLevel = Required\nServer = %s\n' "$cpu" "$old" > "$tmp/old"
         ;;
 esac
@@ -154,7 +154,7 @@ for file in "${configs[@]}"; do
     [[ -f $file ]] || continue
     active=$(sed '/^[[:space:]]*#/d' "$file")
     [[ $active != *"$download"* && $active != *"$pages"* ]] ||
-        die "Homegrown is already listed in $file. Disable that entry before running setup."
+        die "Sweethome is already listed in $file. Disable that entry before running setup."
     if [[ $active == *"$old"* || $active == *https://clover1417.github.io/glim-dictionary/rpm* ||
           $active == *https://raw.githubusercontent.com/clover1417/glim-dictionary/main/rpm* ]]; then
         [[ -z $legacy && ! -L $file ]] || die "Found duplicate or linked Glim settings in $file. Keep one regular Glim file and try again."
@@ -189,8 +189,8 @@ if [[ $manager == pacman ]]; then
     fi
 fi
 install -Dm644 "$tmp/repo" "$etc/$filename"
-(cd "$etc" && sha256sum "$filename" homegrown/key.asc > homegrown/managed)
-if [[ -n $legacy ]]; then echo "Replaced the Glim repository. Removing homegrown will restore it."; fi
-echo "Added the homegrown repository and its signing key for $manager."
+(cd "$etc" && sha256sum "$filename" sweethome/key.asc > sweethome/managed)
+if [[ -n $legacy ]]; then echo "Replaced the Glim repository. Removing sweethome will restore it."; fi
+echo "Added the sweethome repository and its signing key for $manager."
 explain
 refresh_apt

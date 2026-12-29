@@ -48,13 +48,13 @@ jobs:
           $env:SCOOP = "$PWD/scoop"
           New-Item -ItemType Directory "$env:SCOOP/shims", "$env:SCOOP/buckets" | Out-Null
           $scoop = "$env:SCOOP/apps/scoop/current/bin/scoop.ps1"
-          & $scoop bucket add homegrown https://github.com/clover1417/homegrown
-          $inventory = Get-Content "$env:SCOOP/buckets/homegrown/inventory.json" -Raw | ConvertFrom-Json
+          & $scoop bucket add sweethome https://github.com/clover1417/sweethome
+          $inventory = Get-Content "$env:SCOOP/buckets/sweethome/inventory.json" -Raw | ConvertFrom-Json
           foreach ($record in $inventory.apps.PSObject.Properties.Value) {
             $win = $record.spec.windows
             if (!$win) { continue }
             $name = $record.spec.packages[0]
-            & $scoop install "homegrown/$name"
+            & $scoop install "sweethome/$name"
             $dir = "$env:SCOOP/apps/$name/current"
             foreach ($file in @($win.bin, $win.shortcut, $win.notices) + $win.helpers) {
               if ($file -and !(Test-Path "$dir/$file" -PathType Leaf)) { throw "Missing $file" }
@@ -75,11 +75,11 @@ jobs:
         runner: [macos-15, macos-15-intel]
     steps:
       - run: |
-          brew tap homegrown/homegrown https://github.com/clover1417/homegrown
-          tap=$(brew --repository homegrown/homegrown)
+          brew tap sweethome/sweethome https://github.com/clover1417/sweethome
+          tap=$(brew --repository sweethome/sweethome)
           python3 -B "$tap/live.py" brew > "$RUNNER_TEMP/packages"
           while read -r name type app; do
-            package="homegrown/homegrown/$name"
+            package="sweethome/sweethome/$name"
             if brew command trust >/dev/null 2>&1; then brew trust "$type" "$package"; fi
             brew install "$type" "$package"
             if [[ $type == --cask ]]; then

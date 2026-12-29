@@ -9,6 +9,6 @@ exec unshare -Urn bwrap --unshare-pid --clearenv --dev /dev --proc /proc \
     --symlink usr/lib /lib --symlink usr/lib /lib64 --tmpfs /tmp --tmpfs /run \
     --ro-bind "$rpm_prefix" /rpm --ro-bind "$deb_prefix" /deb \
     --ro-bind ../mintop /mintop --ro-bind ../glim-dictionary /glim-dictionary \
-    --bind "$PWD" /homegrown --chdir /homegrown --setenv HOME /tmp \
+    --bind "$PWD" /sweethome --chdir /sweethome --setenv HOME /tmp \
     --setenv PATH /rpm/bin:/usr/bin:/deb/bin --setenv LD_LIBRARY_PATH /rpm/lib \
     --setenv RPM_CONFIGDIR /rpm/lib/rpm python3 -B -m unittest -v
