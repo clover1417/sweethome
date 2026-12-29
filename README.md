@@ -15,7 +15,7 @@ You move in once. After that apt, dnf, zypper, pacman, Homebrew or Scoop knows w
 | [Glim](https://github.com/clover1417/glim) | Point at an English word anywhere on screen and see what it means in Vietnamese | `glim-dictionary` |
 | [mintop](https://github.com/clover1417/mintop) | Find out which app is sitting on your GPU memory | `mintop` |
 | [Resa](https://github.com/clover1417/resa) | Block stinky ads in every app that uses the system proxy | `resa`. On Linux the window is a separate package, `resa-desktop` |
-| [Lunar and Solar](https://github.com/clover1417/lunar-solar) | View, play and edit media, capture and record the screen. Linux only | `lunar-media`, `solar`. Arch wants [every part by name](https://github.com/clover1417/lunar-solar#install) |
+| [Lunar and Solar](https://github.com/clover1417/lunisolar) | View, play and edit media, capture and record the screen. Linux only | `lunar-media`, `solar`. Arch wants [every part by name](https://github.com/clover1417/lunisolar#install) |
 
 An app only moves in after its first release. If you try to install one of them and nobody answers, it's still upstairs getting dressed.
 

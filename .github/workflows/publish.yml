@@ -5,7 +5,7 @@ on:
       app:
         type: choice
         required: true
-        options: [bootstrap, glim, mintop, resa, lunar-solar]
+        options: [bootstrap, glim, mintop, resa, lunisolar]
       version:
         description: X.Y.Z (omit for the signed Glim 0.3.0 bootstrap)
         type: string

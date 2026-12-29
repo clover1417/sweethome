@@ -28,9 +28,9 @@ class Naming(unittest.TestCase):
             "glim": ["glim-dictionary_amd64.deb", "Glim-macOS-arm64.zip", "Glim-Windows-x64.zip"],
             "mintop": ["mintop_1.2.3-1_arm64.deb", "mintop-1.2.3-linux-armv7.tar.gz"],
             "resa": ["resa_1.2.3_amd64.deb", "resa-desktop_1.2.3_arm64.deb"],
-            "lunar-solar": ["lunar-media_1.2.3-1_amd64.deb", "lunar-media-1.2.3-1.aarch64.rpm",
+            "lunisolar": ["lunar-media_1.2.3-1_amd64.deb", "lunar-media-1.2.3-1.aarch64.rpm",
                             "lunar-media-1.2.3-8-x86_64.pkg.tar.zst", "lunar-ocr-data-1.2.3-8-any.pkg.tar.zst",
-                            "lunar-solar-1.2.3-linux-x86_64.tar.gz"],
+                            "lunisolar-1.2.3-linux-x86_64.tar.gz"],
         }
         for app, names in expected.items():
             spec = tomllib.loads((pub.APPS / f"{app}.toml").read_text())
@@ -78,7 +78,7 @@ Test
 %install
 mkdir -p %{{buildroot}}/usr/share/{name}
 echo {version} > %{{buildroot}}/usr/share/{name}/version
-{"mkdir -p %{buildroot}/usr/bin && ln -s lunar-solar %{buildroot}/usr/bin/lunar" if program else ""}
+{"mkdir -p %{buildroot}/usr/bin && ln -s lunisolar %{buildroot}/usr/bin/lunar" if program else ""}
 %files
 /usr/share/{name}
 {"/usr/bin/lunar" if program else ""}
@@ -89,7 +89,7 @@ echo {version} > %{{buildroot}}/usr/share/{name}/version
         (target / "version").write_text(version)
         if program:
             (root / "usr/bin").mkdir()
-            (root / "usr/bin/lunar").symlink_to("lunar-solar")
+            (root / "usr/bin/lunar").symlink_to("lunisolar")
         for arch in arches:
             deb = feeds.ARCHES[arch]
             run("rpmbuild", "-bb", "--nodeps", "--quiet", "--target", arch, "--dbpath", work / "db",
@@ -120,7 +120,7 @@ Maintainer: Test <test@example.invalid>
 def fixture(folder, name, version, arches=("x86_64", "aarch64")):
     folder.mkdir()
     glim = name == "glim-dictionary"
-    app = "glim" if glim else "lunar-solar" if name == "lunar-media" else name
+    app = "glim" if glim else "lunisolar" if name == "lunar-media" else name
     native_fixture(folder, name, version, version if glim else version + "-1", arches)
     if name == "mintop":
         return folder
@@ -216,7 +216,7 @@ class Releases(unittest.TestCase):
                         'packages = ["other"]\nsource = "https://github.com/example/other"')
             (apps / f"{app}.toml").write_text(spec)
         (apps / "blank.toml").write_text('license = ""')
-        for app in ("lunar-solar", "mintop", "resa"):
+        for app in ("lunisolar", "mintop", "resa"):
             text = (pub.APPS / f"{app}.toml").read_text()
             (apps / f"{app}.toml").write_text(text.replace('license = ""', 'license = "Test-only"'))
         config = patch.object(pub, "APPS", apps)
@@ -512,7 +512,7 @@ cp "{files}/$(basename "$1")" "$2"
             self.assertEqual(bucket["architecture"][key], {"url": base + win, "hash": sha(folder / win)})
 
     def test_live_brew(self):
-        apps = {app: {"spec": pub.manifest(app)} for app in ("glim", "mintop", "resa", "lunar-solar")}
+        apps = {app: {"spec": pub.manifest(app)} for app in ("glim", "mintop", "resa", "lunisolar")}
         state = {"apps": apps, "history": []}
         formulas = [("mintop", "--formula", "-"), ("resa", "--formula", "Resa.app")]
         self.assertEqual(list(live.plan(state, "brew", "x86_64")), formulas)
@@ -533,12 +533,12 @@ cp "{files}/$(basename "$1")" "$2"
                             check(folder, spec, "1.2.3", pub.HUB, pub.HUB)
 
     def test_lunar_media(self):
-        spec = pub.manifest("lunar-solar")
+        spec = pub.manifest("lunisolar")
         self.assertIn("lunar-media", spec["packages"])
         self.assertNotIn("lunar", spec["packages"])
         source = fixture(self.root / "lunar", "lunar-media", "1.0.0")
         with patch.object(pub, "manifest", return_value=spec | {"packages": ["lunar-media"]}):
-            snapshot = pub.publish(self.store, "lunar-solar", "1.0.0", source)
+            snapshot = pub.publish(self.store, "lunisolar", "1.0.0", source)
         index = (snapshot / "assets/Packages").read_text()
         self.assertEqual(index.count("Conflicts: lunar\n"), 2)
         deb = next(source.glob("*amd64.deb"))
