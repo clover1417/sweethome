@@ -1,0 +1,9 @@
+name = "Lunar and Solar"
+packages = ["lunisolar", "lunar-media", "lunar-gui", "lunar-playback", "solar", "solar-record", "lunar-text", "lunar-ocr-data"]
+independent = ["lunar-ocr-data"]
+pacman_release = 8
+architectures = ["x86_64", "aarch64"]
+portable_architectures = ["x86_64", "aarch64"]
+license = "GPL-3.0-or-later"
+source = "https://github.com/clover1417/lunisolar"
+description = "Media viewer, editor and screen recorder"

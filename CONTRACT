@@ -1,0 +1,34 @@
+workflow = ".github/workflows/release.yml"
+event = "push"
+conclusion = "success"
+tag = "v{version}"
+artifact = "verified-assets"
+checksums = "SHA256SUMS"
+sbom = "{app}.cdx.json"
+format = "CycloneDX"
+spec_version = "1.6"
+
+[files]
+deb_version = "{version}-1"
+deb = "{package}_{deb_version}_{deb_arch}.deb"
+rpm = "{package}-{version}-1.{rpm_arch}.rpm"
+pacman = "{package}-{version}-{pacman_release}-{arch}.pkg.tar.zst"
+portable = "{app}-{version}-linux-{arch}.tar.gz"
+windows = "{app}-{version}-windows-{arch}.zip"
+installer = "{app}-{version}-windows-{arch}-setup.exe"
+mac = "{app}-{version}-macos-{arch}.tar.gz"
+formula = "{app}.rb"
+
+[glim]
+deb_version = "{version}"
+deb = "{package}_{deb_arch}.deb"
+portable = "glim-linux-{arch}.tar.xz"
+windows = "Glim-Windows-{arch}.zip"
+mac = "Glim-macOS-{arch}.zip"
+
+[resa]
+deb_version = "{version}"
+
+[lunar-media]
+command = "lunar"
+deb_conflicts = "lunar"
