@@ -20,6 +20,8 @@ if command -v apt-get >/dev/null; then
     upgrade_packages() { apt-get update --error-on=any && apt-get install -y --only-upgrade "$@"; }
     remove_packages() { apt-get purge -y "$@"; }
 elif command -v pacman >/dev/null; then
+    # Containers often block pacman's download sandbox.
+    sed -i '/^\[options\]/a DisableSandbox' /etc/pacman.conf
     pacman-key --init
     pacman-key --populate
     pacman -Syu --noconfirm --needed curl gnupg

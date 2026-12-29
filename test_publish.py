@@ -28,7 +28,8 @@ from feeds import output, run, sha
 class Naming(unittest.TestCase):
     def test_package_names(self):
         expected = {
-            "glim": ["glim-dictionary_amd64.deb", "Glim-macOS-arm64.zip", "Glim-Windows-x64.zip"],
+            "glim": ["glim-dictionary_amd64.deb", "Glim-macOS-arm64.zip", "Glim-macOS-x86_64.zip",
+                     "Glim-Windows-x64.zip"],
             "mintop": ["mintop_1.2.3-1_arm64.deb", "mintop-1.2.3-linux-armv7.tar.gz"],
             "resa": ["resa_1.2.3_amd64.deb", "resa-desktop_1.2.3_arm64.deb"],
             "lunisolar": ["lunar-media_1.2.3-1_amd64.deb", "lunar-media-1.2.3-1.aarch64.rpm",
@@ -162,11 +163,12 @@ def fixture(folder, name, version, arches=("x86_64", "aarch64")):
                     z.writestr(f"Glim/bin/{exe}.exe", bytes(60) + (64).to_bytes(4, "little")
                                + b"PE\0\0" + machine.to_bytes(2, "little"))
             (folder / f"glim-{version}-windows-{arch}-setup.exe").write_bytes(b"MZ" + bytes(64))
-        with zipfile.ZipFile(folder / "Glim-macOS-arm64.zip", "w") as z:
-            z.writestr("Glim.app/Contents/Resources/glim/NOTICE.md", "Fixture")
-            z.writestr("Glim.app/Contents/Info.plist",
-                       plistlib.dumps({"CFBundleShortVersionString": version}))
-            z.writestr("Glim.app/Contents/MacOS/glim", b"\xcf\xfa\xed\xfe\x0c\0\0\x01")
+        for arch, machine in [("arm64", 0x0100000C), ("x86_64", 0x01000007)]:
+            with zipfile.ZipFile(folder / f"Glim-macOS-{arch}.zip", "w") as z:
+                z.writestr("Glim.app/Contents/Resources/glim/NOTICE.md", "Fixture")
+                z.writestr("Glim.app/Contents/Info.plist",
+                           plistlib.dumps({"CFBundleShortVersionString": version}))
+                z.writestr("Glim.app/Contents/MacOS/glim", b"\xcf\xfa\xed\xfe" + machine.to_bytes(4, "little"))
     if name == "lunar-media":
         spec = pub.manifest(app)
         for package in spec["packages"]:
@@ -668,10 +670,10 @@ cp "{files}/$(basename "$1")" "$2"
     def test_live_brew(self):
         apps = {app: {"spec": pub.manifest(app)} for app in ("glim", "mintop", "resa", "lunisolar")}
         state = {"apps": apps, "history": []}
-        formulas = [("mintop", "--formula", "-"), ("resa", "--formula", "Resa.app")]
-        self.assertEqual(list(live.plan(state, "brew", "x86_64")), formulas)
-        self.assertEqual(list(live.plan(state, "brew", "arm64")),
-                         [("glim-dictionary", "--cask", "Glim.app"), *formulas])
+        for arch in ("arm64", "x86_64"):
+            self.assertEqual(list(live.plan(state, "brew", arch)),
+                             [("glim-dictionary", "--cask", "Glim.app"), ("mintop", "--formula", "-"),
+                              ("resa", "--formula", "Resa.app")])
 
     def test_resa_programs(self):
         folder = self.root / "programs"

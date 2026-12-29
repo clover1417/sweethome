@@ -446,15 +446,17 @@ def mac(assets, spec, version, site, url):
 {extra}end
 '''
     return f'''cask "{name}" do
-  version "{version}"
-  sha256 "{hashes["arm64"]}"
+  arch arm: "arm64", intel: "x86_64"
 
-  url "{link('arm64')}"
+  version "{version}"
+  sha256 arm:   "{hashes["arm64"]}",
+         intel: "{hashes["x86_64"]}"
+
+  url "{link('#{arch}')}"
   name "{spec["name"]}"
   desc "{spec["description"]}"
   homepage "{site}"
 
-  depends_on arch: :arm64
   depends_on macos: :{mac["minimum"]}
 
   app "{mac["app"]}"

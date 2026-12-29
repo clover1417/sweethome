@@ -13,7 +13,7 @@ bin = "bin/glim.exe"
 shortcut = "bin/glimw.exe"
 
 [mac]
-architectures = ["arm64"]
+architectures = ["arm64", "x86_64"]
 app = "Glim.app"
 bin = "glim"
 minimum = "sonoma"

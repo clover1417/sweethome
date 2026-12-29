@@ -4,28 +4,19 @@ Every app builds and tests itself in its own repository. This one signs the fini
 
 ## Publishing a version
 
-1. Tag the version in the app's repository, for example `v0.4.0`. Its release workflow builds and tests everything, then leaves a draft release.
-2. Read the draft and publish it.
-3. Run this:
+Tag the version in the app's repository, for example `v0.4.0`. Its release workflow builds and tests everything, then leaves a draft release. Read the draft and publish it, then run this:
 
-   ```sh
-   gh workflow run publish.yml -R clover1417/sweethome -f app=glim -f version=0.4.0
-   ```
+```sh
+gh workflow run publish.yml -R clover1417/sweethome -f app=glim -f version=0.4.0
+```
 
-4. It downloads the release, checks where the files came from, their checksums, versions and license, and then waits. Approve it on the Actions page.
-5. After that it signs, publishes, and installs the app on clean machines to see if it really works. The Linux ones also update from the previous version.
+It downloads the release, checks where the files came from, their checksums, versions and license, and then waits for you to approve it on the Actions page. After that it signs and publishes, and installs the app on clean machines to see if it really works. The Linux ones also update from the previous version.
 
 If it stops halfway, run it again. If the version itself is broken, don't try to replace it. Fix the app and publish a higher number.
 
 ## Adding an app
 
-Copy the closest file in [apps/](apps) and fill it in. The app's `release.yml` has to pack its files under the names in [CONTRACT](CONTRACT) and finish by calling the shared workflow here:
-
-```yaml
-uses: clover1417/sweethome/.github/workflows/draft.yml@main
-```
-
-Any of the existing apps is a good example to copy from. An app without a license won't be published.
+Copy the closest file in [apps/](apps) and fill it in. The app's `release.yml` has to pack its files under the names in [CONTRACT](CONTRACT) and finish by calling [draft.yml](.github/workflows/draft.yml) from here. The end of [mintop's](https://github.com/clover1417/mintop/blob/main/.github/workflows/release.yml) shows how. An app without a license won't be published.
 
 ## The signing key
 
