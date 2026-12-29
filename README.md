@@ -1,3 +1,5 @@
+<img src="docs/banner.jpg" alt="Circular dependency detected. Welcome to Sweet Home Alabama.">
+
 # sweethome
 
 Every package in here is related to every other package in here.
@@ -89,3 +91,5 @@ How an app gets from its own repository into this one is written down in [RELEAS
 ## License
 
 [MIT](LICENSE). If you want a house like this for your own apps, take the blueprints.
+
+The sign up top is real. [Famartin photographed it](https://commons.wikimedia.org/wiki/File:2016-03-22_20_57_36_%22Welcome_to_Sweet_Home_Alabama%22_sign_along_eastbound_Interstate_10_entering_Mobile_County,_Alabama_from_Jackson_County,_Mississippi.jpg) one night on Interstate 10, and I cropped it and added the bad news. That picture, bad news included, is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
