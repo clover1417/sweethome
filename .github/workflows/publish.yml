@@ -1,0 +1,62 @@
+name: Publish packages
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        type: choice
+        required: true
+        options: [bootstrap, glim, mintop, resa, lunar-solar]
+      version:
+        description: X.Y.Z (omit for the signed Glim 0.3.0 bootstrap)
+        type: string
+      run:
+        description: Successful release.yml run ID for the version tag (omit for bootstrap)
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: package-inventory
+  queue: max
+jobs:
+  publish:
+    if: github.event.repository.html_url == 'https://github.com/clover1417/homegrown' && github.ref == 'refs/heads/main' && github.ref_protected
+    environment: package-signing
+    runs-on: ubuntu-24.04
+    container: archlinux:base
+    timeout-minutes: 60
+    steps:
+      - run: pacman -Syu --noconfirm git github-cli python dpkg rpm-tools createrepo_c binutils
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python -B -m unittest -v
+      - name: Verify, sign and promote the complete snapshot
+        shell: bash
+        env:
+          APP: ${{ inputs.app }}
+          VERSION: ${{ inputs.version }}
+          RUN_ID: ${{ inputs.run }}
+          KEY: ${{ secrets.PACKAGE_SIGNING_KEY }}
+          GH_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+        run: |
+          export GNUPGHOME
+          GNUPGHOME=$(mktemp -d)
+          trap 'gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"' EXIT
+          printf '%s' "$KEY" | gpg --batch --import
+          unset KEY
+          python -B github.py
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf
+        with:
+          path: site
+  pages:
+    needs: publish
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+  verify:
+    needs: pages
+    uses: ./.github/workflows/live.yml

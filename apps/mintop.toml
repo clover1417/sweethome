@@ -1,0 +1,15 @@
+name = "mintop"
+packages = ["mintop"]
+architectures = ["x86_64", "aarch64"]
+portable_architectures = ["x86_64", "aarch64", "armv7"]
+license = "MIT"
+source = "https://github.com/clover1417/mintop"
+description = "Terminal task manager and resource monitor"
+
+[windows]
+architectures = ["x64", "arm64"]
+bin = "mintop.exe"
+
+[mac]
+architectures = ["aarch64", "x86_64"]
+bin = "mintop"

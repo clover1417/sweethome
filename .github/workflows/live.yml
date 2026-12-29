@@ -1,0 +1,96 @@
+name: Install from live feeds
+on: [workflow_dispatch, workflow_call]
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        distro:
+          - {kind: deb, image: 'debian:bookworm'}
+          - {kind: rpm, image: 'registry.fedoraproject.org/fedora:44@sha256:6bd89eced4fc98766abb5cced89899520fb4bed71e6c393e889b06bfb951bcd1'}
+          - {kind: rpm, image: 'opensuse/leap:16.0'}
+        include:
+          - runner: ubuntu-24.04
+            distro: {kind: pacman, image: 'archlinux:base'}
+          - runner: ubuntu-24.04-arm
+            distro: {kind: pacman, image: 'ghcr.io/pkgforge-dev/archlinux:v2026.10.25@sha256:4924520f73886eb9cecef1039e29c659db9350ae6091474aa96fd2d32fc329e3'}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Exercise the system package manager
+        env:
+          IMAGE: ${{ matrix.distro.image }}
+          KIND: ${{ matrix.distro.kind }}
+        run: |
+          python3 -B live.py "$KIND" > "$RUNNER_TEMP/packages"
+          docker run --rm -i -v "$PWD:/feeds:ro" "$IMAGE" bash /feeds/live.sh < "$RUNNER_TEMP/packages"
+  scoop:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [windows-latest, windows-11-arm]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ScoopInstaller/Scoop
+          ref: fdd8f6a77e42e9650a53b0a6f033b92f263e6dc5
+          path: scoop/apps/scoop/current
+          persist-credentials: false
+      - shell: pwsh
+        run: |
+          $env:SCOOP = "$PWD/scoop"
+          New-Item -ItemType Directory "$env:SCOOP/shims", "$env:SCOOP/buckets" | Out-Null
+          $scoop = "$env:SCOOP/apps/scoop/current/bin/scoop.ps1"
+          & $scoop bucket add homegrown https://github.com/clover1417/homegrown
+          $inventory = Get-Content "$env:SCOOP/buckets/homegrown/inventory.json" -Raw | ConvertFrom-Json
+          foreach ($record in $inventory.apps.PSObject.Properties.Value) {
+            $win = $record.spec.windows
+            if (!$win) { continue }
+            $name = $record.spec.packages[0]
+            & $scoop install "homegrown/$name"
+            $dir = "$env:SCOOP/apps/$name/current"
+            foreach ($file in @($win.bin, $win.shortcut, $win.notices) + $win.helpers) {
+              if ($file -and !(Test-Path "$dir/$file" -PathType Leaf)) { throw "Missing $file" }
+            }
+            if ($win.cleanup) {
+              $shim = "$env:SCOOP/shims/$name.exe"
+              $version = & $shim --version
+              if ($LASTEXITCODE -or $version -ne "$($record.spec.name) $($record.version)") { throw "Wrong $name version" }
+              & $scoop uninstall $name
+              if ($LASTEXITCODE -or (Test-Path $dir) -or (Test-Path $shim)) { throw "Failed to remove $name" }
+            }
+          }
+          if (!(Test-Path "$env:SCOOP/apps/glim-dictionary/current/bin/glim.exe")) { throw 'Missing Glim' }
+  brew:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      matrix:
+        runner: [macos-15, macos-15-intel]
+    steps:
+      - run: |
+          brew tap homegrown/homegrown https://github.com/clover1417/homegrown
+          tap=$(brew --repository homegrown/homegrown)
+          python3 -B "$tap/live.py" brew > "$RUNNER_TEMP/packages"
+          while read -r name type app; do
+            package="homegrown/homegrown/$name"
+            if brew command trust >/dev/null 2>&1; then brew trust "$type" "$package"; fi
+            brew install "$type" "$package"
+            if [[ $type == --cask ]]; then
+              codesign --verify --deep --strict "/Applications/$app"
+            elif [[ $app != - ]]; then
+              prefix=$(brew --prefix "$package")
+              codesign --verify --deep --strict "$prefix/libexec/$app"
+              test -s "$prefix/share/doc/$name/THIRD-PARTY.txt"
+              "$name" --version
+              brew test "$package"
+              brew uninstall "$package"
+              test ! -e "$prefix/libexec/$app"
+            fi
+          done < "$RUNNER_TEMP/packages"

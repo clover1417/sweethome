@@ -1,0 +1,28 @@
+name = "Resa"
+packages = ["resa", "resa-desktop"]
+architectures = ["x86_64", "aarch64"]
+portable_architectures = ["x86_64", "aarch64"]
+portable_helpers = ["resa-core", "resa-desktop"]
+license = "MIT"
+source = "https://github.com/clover1417/resa"
+description = "Desktop filtering proxy"
+
+[windows]
+architectures = ["x64", "arm64"]
+bin = "resa.exe"
+shortcut = "resa-desktop.exe"
+helpers = ["resa-core.exe", "resa-platform.exe"]
+notices = "THIRD-PARTY.txt"
+cleanup = "cleanup"
+cleanup_warning = "The Resa Personal CA, proxy and login settings may remain."
+
+[mac]
+architectures = ["aarch64", "x86_64"]
+bundle = "Resa.app"
+bin = "resa-cli"
+helpers = ["Resa", "resa-core", "resa-platform"]
+caveats = """
+Run resa gui to open the window.
+Before uninstalling, quit Resa and run resa cleanup.
+Otherwise the Resa Personal CA, proxy and login settings can remain.
+"""
