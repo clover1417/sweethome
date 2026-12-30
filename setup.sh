@@ -5,7 +5,7 @@ die() { echo "$*" >&2; exit 1; }
 trap 'die "Setup failed. Check the error above and your access to /etc, then run setup again."' ERR
 
 fingerprint=7D2EA9B109AA2F88BCB8A5CC8DA9979C3F77576C
-digest=e063038c8336d43501ae6aaca761c4881ae4ef7acc497fac682ca696e37bf4b1
+digest=722d3a21ef0382b0249d12fe8827c69addb05e0d51b85f0ce4a7c9f2181fb262
 download=https://github.com/clover1417/sweethome/releases/latest/download
 raw=https://raw.githubusercontent.com/clover1417/sweethome/main
 pages=https://clover1417.github.io/sweethome/rpm/
