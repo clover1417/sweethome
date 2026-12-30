@@ -1,16 +1,16 @@
 {
-    "version": "0.4.1",
+    "version": "0.4.2",
     "homepage": "https://github.com/clover1417/glim",
     "license": "GPL-3.0-or-later",
     "description": "English to Vietnamese screen dictionary",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/clover1417/glim/releases/download/v0.4.1/Glim-Windows-x64.zip",
-            "hash": "5431bb794a228674da9668d3fc6fd63ac2ed68ba602055799bfeb72960b45c42"
+            "url": "https://github.com/clover1417/glim/releases/download/v0.4.2/Glim-Windows-x64.zip",
+            "hash": "a6dc8fad63d9aa2a8f6f40e4a254113fe89efd18f0742030b8c61f076f7fd607"
         },
         "arm64": {
-            "url": "https://github.com/clover1417/glim/releases/download/v0.4.1/Glim-Windows-arm64.zip",
-            "hash": "bd2a5ec14ebe1f77b1b7dbe425eadec38735d11bf8c126700754fa66bc599999"
+            "url": "https://github.com/clover1417/glim/releases/download/v0.4.2/Glim-Windows-arm64.zip",
+            "hash": "120314a183379f621d962be8681b33124c04b942cb29fd8f37b0d448232c08dc"
         }
     },
     "extract_dir": "Glim",

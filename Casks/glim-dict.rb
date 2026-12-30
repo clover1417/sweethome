@@ -1,9 +1,9 @@
 cask "glim-dict" do
   arch arm: "arm64", intel: "x86_64"
 
-  version "0.4.1"
-  sha256 arm:   "b77301a1bba68d31aace736e82700ec8c8f526d87d261af80e9687a5179f7714",
-         intel: "b54ad0ddb7614f435322e92c3fb800fd0780f243f1cc4ae9379966829da618fb"
+  version "0.4.2"
+  sha256 arm:   "c5ea7d696a80d1aff8e010b092a67019ef8070c258a0e15bd3c39b76d9733c87",
+         intel: "cfb0d36dfc712cc8b7323093f715ea51587df50cff2a2d2500ef2193d3e7d294"
 
   url "https://github.com/clover1417/glim/releases/download/v#{version}/Glim-macOS-#{arch}.zip"
   name "Glim"

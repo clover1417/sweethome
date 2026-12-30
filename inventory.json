@@ -1,11 +1,11 @@
 {
   "apps": {
     "glim": {
-      "checksums": "a191a9be5a476a78f88250589e6bb517e5f6544e975166d9d1a4073a42515143",
+      "checksums": "e810711bf037778df25895fad9bc6072175fd02374155c47821a101c6ee44abe",
       "provenance": {
-        "attestation": "03e508cebd907ab438352f401fc2ca184e4c802ff4cc5e1f8354691d4ab221c2",
-        "commit": "3fbd5a8fcdc96a85144b7a35f660a79c41354985",
-        "invocation": "https://github.com/clover1417/glim/actions/runs/52753296239/attempts/1"
+        "attestation": "fd9df926c47d57e48cdf7d88727b250a7dc1ff1af4c1bec7a6af8965580c61a2",
+        "commit": "432cbf76791953a69f8b69d2c52c033f9069655e",
+        "invocation": "https://github.com/clover1417/glim/actions/runs/52768695710/attempts/6"
       },
       "spec": {
         "architectures": [
@@ -42,7 +42,7 @@
           "shortcut": "bin/glimw.exe"
         }
       },
-      "version": "0.4.1"
+      "version": "0.4.2"
     },
     "lunisolar": {
       "checksums": "86d2e47ac1036b3e73fa397705b99629ecf69375fd9a73c10c2f5d276ed382c8",
@@ -134,9 +134,19 @@
       "pacman_release": 1,
       "tag": "mintop-v0.1.0",
       "version": "0.4.0"
+    },
+    {
+      "app": "glim",
+      "digest": "0ca3e4cd92230f75e28dc75efc3efa4e770c5d91f541f3c662ed91a991a1de44",
+      "packages": [
+        "glim-dict"
+      ],
+      "pacman_release": 1,
+      "tag": "lunisolar-v0.1.0",
+      "version": "0.4.1"
     }
   ],
-  "parent": "glim-v0.4.1",
+  "parent": "lunisolar-v0.1.0",
   "signer": "60B6BA7C07E5F14FFBE259A6D66D7A303273AD29",
-  "tag": "lunisolar-v0.1.0"
+  "tag": "glim-v0.4.2"
 }
