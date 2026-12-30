@@ -1,0 +1,22 @@
+{
+    "version": "0.1.0",
+    "homepage": "https://github.com/clover1417/mintop",
+    "license": "MIT",
+    "description": "Terminal task manager and resource monitor",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/clover1417/mintop/releases/download/v0.1.0/mintop-0.1.0-windows-x64.zip",
+            "hash": "0ec5e5b7b0c972debb29cc78ab5c669f5e86e0c71f35ef7046c4cc62c814b7ac"
+        },
+        "arm64": {
+            "url": "https://github.com/clover1417/mintop/releases/download/v0.1.0/mintop-0.1.0-windows-arm64.zip",
+            "hash": "2457956cbfb5c677ae958e67cd379371be94e4dd3824a5679c01a5b3f4f8eae7"
+        }
+    },
+    "bin": [
+        [
+            "mintop.exe",
+            "mintop"
+        ]
+    ]
+}

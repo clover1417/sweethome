@@ -40,10 +40,51 @@
         }
       },
       "version": "0.4.0"
+    },
+    "mintop": {
+      "checksums": "1d2c0a0e8a51f714194e13ec0cc7e6723b8a1ea13b181b6ee563b1b82afb2570",
+      "provenance": {
+        "attestation": "86085059f33a602afc098da1fbc24868429e135c81647cf28bdc2da8fc408559",
+        "commit": "e3acf454ca89100d7ed9995b3a102e72ca173bbf",
+        "invocation": "https://github.com/clover1417/mintop/actions/runs/52689797787/attempts/1"
+      },
+      "spec": {
+        "architectures": [
+          "x86_64",
+          "aarch64"
+        ],
+        "description": "Terminal task manager and resource monitor",
+        "license": "MIT",
+        "mac": {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "bin": "mintop"
+        },
+        "name": "mintop",
+        "packages": [
+          "mintop"
+        ],
+        "portable_architectures": [
+          "x86_64",
+          "aarch64",
+          "armv7"
+        ],
+        "source": "https://github.com/clover1417/mintop",
+        "windows": {
+          "architectures": [
+            "x64",
+            "arm64"
+          ],
+          "bin": "mintop.exe"
+        }
+      },
+      "version": "0.1.0"
     }
   },
   "history": [],
-  "parent": null,
+  "parent": "glim-v0.4.0",
   "signer": "60B6BA7C07E5F14FFBE259A6D66D7A303273AD29",
-  "tag": "glim-v0.4.0"
+  "tag": "mintop-v0.1.0"
 }
