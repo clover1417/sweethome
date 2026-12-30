@@ -1,0 +1,49 @@
+{
+  "apps": {
+    "glim": {
+      "checksums": "16b62be44ca46085dc980938f0e8bcecb047deb976ef9d994c51df61d2a63970",
+      "provenance": {
+        "attestation": "dded91b688aad4ef705bd98808b29135a3b0f85f19c05990c5d92875153bfad3",
+        "commit": "93df6fff8cd394b5af7e3af9f16ca20f5f2d7d10",
+        "invocation": "https://github.com/clover1417/glim/actions/runs/52704375388/attempts/1"
+      },
+      "spec": {
+        "architectures": [
+          "x86_64",
+          "aarch64"
+        ],
+        "description": "English to Vietnamese screen dictionary",
+        "license": "GPL-3.0-or-later",
+        "mac": {
+          "app": "Glim.app",
+          "architectures": [
+            "arm64",
+            "x86_64"
+          ],
+          "bin": "glim",
+          "minimum": "sonoma"
+        },
+        "name": "Glim",
+        "packages": [
+          "glim-dictionary"
+        ],
+        "portable": "glim",
+        "source": "https://github.com/clover1417/glim",
+        "windows": {
+          "architectures": [
+            "x64",
+            "arm64"
+          ],
+          "bin": "bin/glim.exe",
+          "directory": "Glim",
+          "shortcut": "bin/glimw.exe"
+        }
+      },
+      "version": "0.4.0"
+    }
+  },
+  "history": [],
+  "parent": null,
+  "signer": "60B6BA7C07E5F14FFBE259A6D66D7A303273AD29",
+  "tag": "glim-v0.4.0"
+}
