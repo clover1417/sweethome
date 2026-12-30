@@ -128,7 +128,8 @@ def update(state, app, version, spec):
     if app in records:
         old = records[app]
         require(version_tuple(version) > version_tuple(old["version"]), "Version already published or older")
-        require(set(old["spec"]["packages"]) <= set(spec["packages"]), "Cannot drop a published package")
+        dropped = set(old["spec"]["packages"]) - set(spec["packages"])
+        require(dropped <= set(spec.get("replaces", [])), "Cannot drop a published package")
 
 
 def build(snapshot, app, version, source, previous=None, provenance=None, pin=None):
@@ -157,7 +158,8 @@ def build(snapshot, app, version, source, previous=None, provenance=None, pin=No
     if previous:
         with zipfile.ZipFile(previous / "assets/feeds.zip") as z:
             for path in z.namelist():
-                if Path(path).parts[0] in {"Formula", "Casks", "bucket"}:
+                if (Path(path).parts[0] in {"Formula", "Casks", "bucket"}
+                        and Path(path).stem not in spec.get("replaces", [])):
                     z.extract(path, metadata)
     desktop(metadata, source, record)
     packages, files = set(), set()

@@ -15,17 +15,17 @@ Anyway, you add it once, and after that your package manager keeps my apps updat
 | [glim](https://github.com/clover1417/glim) | Point at an English word anywhere on screen and see what it means in Vietnamese | `glim-dictionary` |
 | [mintop](https://github.com/clover1417/mintop) | Find out which app is using your GPU memory | `mintop` |
 | [resa](https://github.com/clover1417/resa) | Block stinky ads in every app that uses the system proxy | `resa`. On linux the window is a separate package, `resa-desktop` |
-| [lunar and solar](https://github.com/clover1417/lunisolar) | View, play and edit media, capture and record the screen. Linux only | `lunar-media`, `solar`. Arch wants [every part by name](https://github.com/clover1417/lunisolar#install) |
+| [lunar and solar](https://github.com/clover1417/lunisolar) | View, play and edit media, capture and record the screen. linux only | `lunar-media`, `solar`. arch wants [every part by name](https://github.com/clover1417/lunisolar#install) |
 
 An app shows up here after its first release, so if you can't find one of these, it just isn't out yet.
 
-## Linux
+## linux
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/clover1417/sweethome/main/setup.sh | sudo bash -s mintop
 ```
 
-It works with apt, dnf, zypper and pacman, on x86_64 and ARM64. It adds the repository and its key, and then your package manager installs the app you named at the end. If you leave the name out, it only adds the repository.
+It works with apt, dnf, zypper and pacman, on x86_64 and arm64. It adds the repository and its key, and then your package manager installs the app you named at the end. If you leave the name out, it only adds the repository.
 
 You should always read a script before you run it as root, and that includes mine. [Here it is](setup.sh), it's only a few screens long. The only key it accepts is this one:
 
@@ -42,7 +42,7 @@ You only need that line once. After that, my other apps install and update like 
 | opensuse | `sudo zypper install mintop` | `sudo zypper update` |
 | arch, cachyos | `sudo pacman -Syu mintop` | `sudo pacman -Syu` |
 
-If your distro isn't in the table, every app also has a portable build on its release page. Those don't update themselves though, so check back now and then.
+If your distro uses something else, every app also has a portable build on its release page. Those don't update themselves though, so check back now and then.
 
 To remove the repository and its key:
 
@@ -58,11 +58,11 @@ The apps you installed stay until you remove them.
 brew tap clover1417/sweethome https://github.com/clover1417/sweethome && brew install mintop
 ```
 
-If you ever uninstall resa, run `resa cleanup` first and only then `brew uninstall resa`. Homebrew can't do that part for you, and if you skip it your mac keeps looking for a proxy that isn't there anymore.
+If you ever uninstall resa, run `resa cleanup` first and only then `brew uninstall resa`. homebrew can't do that part for you, and if you skip it your mac keeps looking for a proxy that isn't there anymore.
 
-I don't pay apple for a developer account, so these builds aren't notarized. Homebrew still checks every download against the checksum published here, though.
+I don't pay apple for a developer account, so these builds aren't notarized. homebrew still checks every download against the checksum published here, though.
 
-## Windows
+## windows
 
 With [scoop](https://scoop.sh):
 
@@ -70,7 +70,7 @@ With [scoop](https://scoop.sh):
 scoop bucket add sweethome https://github.com/clover1417/sweethome; scoop install sweethome/mintop
 ```
 
-Scoop runs resa's cleanup for you when you uninstall it.
+scoop runs resa's cleanup for you when you uninstall it.
 
 If you prefer a normal installer, take the `.exe` from the app's release page instead.
 
