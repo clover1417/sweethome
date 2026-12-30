@@ -630,7 +630,7 @@ cp "{files}/$(basename "$1")" "$2"
         with zipfile.ZipFile(snapshot / "assets/feeds.zip") as z:
             formula = z.read("Formula/resa.rb").decode()
             bucket = json.loads(z.read("bucket/resa.json"))
-        self.assertIn("depends_on :macos", formula)
+        self.assertIn("depends_on :macos\n  preserve_rpath\n", formula)
         self.assertIn('libexec.install "Resa.app"', formula)
         self.assertIn('bin.install_symlink libexec/"Resa.app/Contents/MacOS/resa-cli" => "resa"', formula)
         self.assertIn('doc.install "THIRD-PARTY.txt"', formula)

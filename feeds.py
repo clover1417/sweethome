@@ -406,7 +406,8 @@ def mac(assets, spec, version, site, url):
         install = f'bin.install "{mac["bin"]}"'
         extra = ""
         if bundle:
-            requires = "\n  depends_on :macos"
+            # Without preserve_rpath Homebrew renames the Qt libraries inside the app, which breaks its signature.
+            requires = "\n  depends_on :macos\n  preserve_rpath"
             install = f'''libexec.install "{bundle}"
     bin.install_symlink libexec/"{prefix}{mac["bin"]}" => "{name}"'''
             if caveats := mac.get("caveats"):
