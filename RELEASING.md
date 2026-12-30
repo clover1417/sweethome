@@ -4,7 +4,7 @@ Every app builds and tests itself in its own repository. This one signs the fini
 
 ## Publishing a version
 
-Tag the version in the app's repository, for example `v0.4.0`. Its release workflow builds and tests everything, then leaves a draft release. Read the draft and publish it, then run this:
+Tag the version in the app's repository, for example `v0.4.0`. Look at the message of the commit you're tagging first, because if it has `[skip ci]` in it, github skips the tag as well and nothing tells you. When that happens, push another commit without it and tag that one. The release workflow builds and tests everything, then leaves a draft release. Read the draft and publish it, then run this:
 
 ```sh
 gh workflow run publish.yml -R clover1417/sweethome -f app=glim -f version=0.4.0
