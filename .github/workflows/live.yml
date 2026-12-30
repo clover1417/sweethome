@@ -24,7 +24,7 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - name: Exercise the system package manager
+      - name: Package manager
         env:
           IMAGE: ${{ matrix.distro.image }}
           KIND: ${{ matrix.distro.kind }}

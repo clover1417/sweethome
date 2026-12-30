@@ -35,7 +35,7 @@ jobs:
         with:
           name: verified-assets
           path: assets
-      - name: Check the complete file list and checksums
+      - name: Checksums
         env:
           SOURCE: ${{ inputs.source }}
         run: |
@@ -51,7 +51,7 @@ jobs:
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
         with:
           subject-path: assets/*
-      - name: Create the app draft for review
+      - name: Create draft
         env:
           GH_TOKEN: ${{ github.token }}
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}

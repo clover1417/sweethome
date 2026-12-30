@@ -34,7 +34,7 @@ jobs:
         with:
           persist-credentials: false
       - run: python -B -m unittest -v
-      - name: Verify the published app and inventory before review
+      - name: Check the release
         id: check
         shell: bash
         env:
@@ -56,7 +56,7 @@ jobs:
     steps:
       - *tools
       - *checkout
-      - name: Recheck the reviewed bytes, sign and promote the complete snapshot
+      - name: Sign and publish
         shell: bash
         env:
           APPROVED: ${{ needs.check.outputs.identity }}
