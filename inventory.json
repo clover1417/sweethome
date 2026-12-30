@@ -1,11 +1,11 @@
 {
   "apps": {
     "glim": {
-      "checksums": "16b62be44ca46085dc980938f0e8bcecb047deb976ef9d994c51df61d2a63970",
+      "checksums": "a191a9be5a476a78f88250589e6bb517e5f6544e975166d9d1a4073a42515143",
       "provenance": {
-        "attestation": "dded91b688aad4ef705bd98808b29135a3b0f85f19c05990c5d92875153bfad3",
-        "commit": "93df6fff8cd394b5af7e3af9f16ca20f5f2d7d10",
-        "invocation": "https://github.com/clover1417/glim/actions/runs/52704375388/attempts/1"
+        "attestation": "03e508cebd907ab438352f401fc2ca184e4c802ff4cc5e1f8354691d4ab221c2",
+        "commit": "3fbd5a8fcdc96a85144b7a35f660a79c41354985",
+        "invocation": "https://github.com/clover1417/glim/actions/runs/52753296239/attempts/1"
       },
       "spec": {
         "architectures": [
@@ -25,9 +25,12 @@
         },
         "name": "Glim",
         "packages": [
-          "glim-dictionary"
+          "glim-dict"
         ],
         "portable": "glim",
+        "replaces": [
+          "glim-dictionary"
+        ],
         "source": "https://github.com/clover1417/glim",
         "windows": {
           "architectures": [
@@ -39,7 +42,7 @@
           "shortcut": "bin/glimw.exe"
         }
       },
-      "version": "0.4.0"
+      "version": "0.4.1"
     },
     "mintop": {
       "checksums": "1d2c0a0e8a51f714194e13ec0cc7e6723b8a1ea13b181b6ee563b1b82afb2570",
@@ -83,8 +86,19 @@
       "version": "0.1.0"
     }
   },
-  "history": [],
-  "parent": "glim-v0.4.0",
+  "history": [
+    {
+      "app": "glim",
+      "digest": "fb7965324a005085498af4a6f4666987ffa2e1b27fddbe791818b09b12812afd",
+      "packages": [
+        "glim-dictionary"
+      ],
+      "pacman_release": 1,
+      "tag": "mintop-v0.1.0",
+      "version": "0.4.0"
+    }
+  ],
+  "parent": "mintop-v0.1.0",
   "signer": "60B6BA7C07E5F14FFBE259A6D66D7A303273AD29",
-  "tag": "mintop-v0.1.0"
+  "tag": "glim-v0.4.1"
 }
