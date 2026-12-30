@@ -12,7 +12,7 @@ Anyway, you add it once, and after that your package manager keeps my apps updat
 
 | App | What it's for | Package |
 | --- | --- | --- |
-| [glim](https://github.com/clover1417/glim) | Point at an English word anywhere on screen and see what it means in Vietnamese | `glim-dictionary` |
+| [glim](https://github.com/clover1417/glim) | Point at an English word anywhere on screen and see what it means in Vietnamese | `glim-dict` |
 | [mintop](https://github.com/clover1417/mintop) | Find out which app is using your GPU memory | `mintop` |
 | [resa](https://github.com/clover1417/resa) | Block stinky ads in every app that uses the system proxy | `resa`. On linux the window is a separate package, `resa-desktop` |
 | [lunar and solar](https://github.com/clover1417/lunisolar) | View, play and edit media, capture and record the screen. linux only | `lunar-media`, `solar`. arch wants [every part by name](https://github.com/clover1417/lunisolar#install) |
