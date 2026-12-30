@@ -794,6 +794,8 @@ cp "{files}/$(basename "$1")" "$2"
                 self.assertIn("--remove", added)
                 initial = config.read_bytes()
                 self.assertIn("already set up", run(*cmd, env=env, text=True, capture_output=True).stdout)
+                for wrong in (["--other"], ["--remove", "mintop"], ["mintop;id"], ["mintop"]):
+                    self.assertNotEqual(subprocess.run([*cmd, *wrong], env=env, capture_output=True).returncode, 0)
                 self.assertEqual(config.read_bytes(), initial)
                 if manager in ("dnf", "zypper"):
                     self.assertEqual(config.read_text().splitlines()[0], "[sweethome]")

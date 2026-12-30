@@ -18,8 +18,13 @@ if [[ ${1-} == --root ]]; then
     shift 2
 fi
 [[ -n $root || $EUID == 0 ]] || die "Setup needs permission to write to /etc. Run it with sudo."
-[[ $# == 0 || ($# == 1 && $1 == --remove) ]] ||
-    die "Unknown option. Run setup.sh to add sweethome or setup.sh --remove to undo it."
+apps=()
+if [[ $# != 1 || $1 != --remove ]]; then apps=("$@"); fi
+for app in "${apps[@]}"; do
+    [[ $app =~ ^[a-z0-9][a-z0-9.+-]*$ ]] ||
+        die "Unknown option $app. Run setup.sh APP to install an app or setup.sh --remove to undo the setup."
+done
+[[ -z $root || ${#apps[@]} == 0 ]] || die "Apps can't be installed into a separate system tree."
 
 etc=$root/etc
 state=$etc/sweethome
@@ -217,7 +222,7 @@ else
     echo "Added the sweethome repository and its signing key for $manager."
 fi
 
-echo "To install an app: sudo $install_cmd PACKAGE"
+if (( ! ${#apps[@]} )); then echo "To install an app: sudo $install_cmd PACKAGE"; fi
 if [[ -f $0 ]]; then
     printf 'To remove the repository: sudo bash %q --remove\n' "$0"
 else
@@ -226,4 +231,30 @@ fi
 if [[ $manager == apt-get && -z $root ]]; then
     apt-get -qq -o "Dir::Etc::sourcelist=$etc/$filename" -o Dir::Etc::sourceparts=- update --error-on=any ||
         die "APT could not refresh sweethome. Check your connection and run sudo apt update before installing an app."
+fi
+
+if (( ${#apps[@]} )); then
+    yes=-y
+    case $manager in
+        apt-get)
+            install=(apt-get install)
+            apt-get -qq update || :
+            ;;
+        dnf) install=(dnf --refresh install) ;;
+        zypper)
+            install=(zypper install)
+            zypper --gpg-auto-import-keys refresh sweethome < /dev/null
+            ;;
+        pacman)
+            install=(pacman -Syu)
+            yes=--noconfirm
+            ;;
+    esac
+    # stdin is this script when it comes from curl, so the questions go to the terminal.
+    if { exec 3< /dev/tty; } 2>/dev/null; then
+        "${install[@]}" "${apps[@]}" <&3 || failed=yes
+    else
+        "${install[@]}" "$yes" "${apps[@]}" < /dev/null || failed=yes
+    fi
+    [[ -z ${failed-} ]] || die "Sweethome is set up, but the install didn't finish. To try again: sudo $install_cmd ${apps[*]}"
 fi

@@ -98,7 +98,8 @@ if (( ${#upgrades[@]} )); then
     for name in "${upgrades[@]}"; do check_version "$name" "${current[$name]}"; done
     remove_packages "${upgrades[@]}"
 fi
-install_packages "${names[@]}"
+# This is the one line from the README. curl feeds the script through stdin there too.
+bash -s -- "${names[@]}" < /feeds/setup.sh
 for name in "${names[@]}"; do check_version "$name" "${current[$name]}"; done
 if [[ -v current[glim-dictionary] ]]; then glim-dictionary --help; fi
 if [[ -v current[lunar-media] ]]; then test -x /usr/bin/lunar; fi

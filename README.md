@@ -22,10 +22,10 @@ An app shows up here after its first release, so if you can't find one of these,
 ## Linux
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/clover1417/sweethome/main/setup.sh | sudo bash
+curl -fsSL https://raw.githubusercontent.com/clover1417/sweethome/main/setup.sh | sudo bash -s mintop
 ```
 
-It works with apt, dnf, zypper and pacman, on x86_64 and ARM64. All it does is add the repository and its key, so nothing gets installed until you ask for it.
+It works with apt, dnf, zypper and pacman, on x86_64 and ARM64. It adds the repository and its key, and then your package manager installs the app you named at the end. If you leave the name out, it only adds the repository.
 
 You should always read a script before you run it as root, and that includes mine. [Here it is](setup.sh), it's only a few screens long. The only key it accepts is this one:
 
@@ -33,7 +33,7 @@ You should always read a script before you run it as root, and that includes min
 7D2E A9B1 09AA 2F88 BCB8  A5CC 8DA9 979C 3F77 576C
 ```
 
-Then install and update as usual:
+You only need that line once. After that, my other apps install and update like everything else you have:
 
 | Your system | Install | Update |
 | --- | --- | --- |
@@ -55,8 +55,7 @@ The apps you installed stay until you remove them.
 ## macOS
 
 ```sh
-brew tap clover1417/sweethome https://github.com/clover1417/sweethome
-brew install mintop
+brew tap clover1417/sweethome https://github.com/clover1417/sweethome && brew install mintop
 ```
 
 If you ever uninstall resa, run `resa cleanup` first and only then `brew uninstall resa`. Homebrew can't do that part for you, and if you skip it your mac keeps looking for a proxy that isn't there anymore.
@@ -68,8 +67,7 @@ I don't pay apple for a developer account, so these builds aren't notarized. Hom
 With [scoop](https://scoop.sh):
 
 ```powershell
-scoop bucket add sweethome https://github.com/clover1417/sweethome
-scoop install sweethome/mintop
+scoop bucket add sweethome https://github.com/clover1417/sweethome; scoop install sweethome/mintop
 ```
 
 Scoop runs resa's cleanup for you when you uninstall it.
