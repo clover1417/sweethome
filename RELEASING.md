@@ -1,6 +1,6 @@
 # Releasing an app
 
-Every app builds and tests itself in its own repository. This one signs the finished files and puts them in the package managers. Nothing gets rebuilt on the way, so people install the same files that were tested.
+Every app builds and tests itself in its own repository. This one signs the finished files and puts them in the package managers. Nothing gets rebuilt on the way, because otherwise people would install something nobody has tested.
 
 ## Publishing a version
 
@@ -10,7 +10,7 @@ Tag the version in the app's repository, for example `v0.4.0`. Its release workf
 gh workflow run publish.yml -R clover1417/sweethome -f app=glim -f version=0.4.0
 ```
 
-It downloads the release, checks where the files came from, their checksums, versions and license, and then waits for you to approve it on the Actions page. After that it signs and publishes, and installs the app on clean machines to see if it really works. The Linux ones also update from the previous version.
+It downloads the release and checks that everything in it is what it claims to be. Then it waits for you to approve it on the Actions page. After that it signs, publishes, and installs the app on clean machines to see if it really works. The linux ones also update from the previous version.
 
 If it stops halfway, run it again. If the version itself is broken, don't try to replace it. Fix the app and publish a higher number.
 
@@ -20,7 +20,7 @@ Copy the closest file in [apps/](apps) and fill it in. The app's `release.yml` h
 
 ## The signing key
 
-There is one main key, and it stays off GitHub. GitHub only gets a signing key made from it, which runs out after a while. Ten of those are made at the start, about a year apart, and everybody who runs `setup.sh` already has the public half of all ten. So switching to the next one changes nothing for them.
+There is one main key and it stays off github. What github gets instead is a signing key made from it, which runs out after a while. Ten of those are made at the start, about a year apart. Everybody who runs `setup.sh` already has the public half of all ten, so nobody notices when you switch to the next one.
 
 Setting it up is needed once:
 
@@ -28,7 +28,7 @@ Setting it up is needed once:
 ./key.py setup KEY_FOLDER BACKUP_FOLDER
 ```
 
-It makes the ten keys, writes an encrypted backup, and gives GitHub the first one. Commit `sweethome.asc` and `setup.sh` afterwards, and keep the backup somewhere that isn't this computer.
+It makes the ten keys, writes an encrypted backup and gives github the first one. Commit `sweethome.asc` and `setup.sh` afterwards, and keep the backup somewhere that isn't this computer.
 
 About once a year, before the current one runs out:
 
@@ -38,7 +38,7 @@ About once a year, before the current one runs out:
 
 Then publish any app before the date it prints. Publishing also signs the older packages again, because apt and pacman refuse a signature once its key has run out.
 
-If the key on GitHub leaks:
+If the key on github leaks:
 
 ```sh
 ./key.py leaked KEY_FOLDER BACKUP_FOLDER
@@ -46,7 +46,7 @@ If the key on GitHub leaks:
 
 Commit the two files again and publish something right away. This time people do need to run `setup.sh` once more, so say it at the top of the README.
 
-If the main key itself leaks or gets lost, there's no clever way out. Revoke it with the certificate in the backup, make a new one, and ask everybody to set up again.
+If the main key itself leaks or gets lost, there's no clever way out. Revoke it with the certificate in the backup, make a new one, and then everybody has to set up again.
 
 All of these can be run again if they get interrupted.
 
@@ -56,4 +56,4 @@ All of these can be run again if they get interrupted.
 ./test.sh
 ```
 
-The tests make their own throwaway keys and don't use the network. You need Linux with bubblewrap, GnuPG, `dpkg-deb`, `rpmbuild`, `createrepo_c` and `repo-add`, and a checkout of `mintop` next to this one. If some of those tools aren't in the usual place, pass their folders: `./test.sh RPM_FOLDER DEB_FOLDER`.
+The tests make their own throwaway keys and don't use the network. You need linux with bubblewrap, GnuPG, `dpkg-deb`, `rpmbuild`, `createrepo_c` and `repo-add`, and a checkout of `mintop` next to this one. If some of those tools aren't in the usual place, pass their folders: `./test.sh RPM_FOLDER DEB_FOLDER`.

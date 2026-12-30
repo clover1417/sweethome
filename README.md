@@ -4,9 +4,9 @@
 
 Every package in here is related to every other package in here.
 
-This is the package repository for the apps I make. A normal one has thousands of packages from people who have never met. These all have the same parent. I'd rather not draw the family tree, it comes out as a straight line.
+This is the package repository for the apps I make. A normal one has thousands of packages from people who have never met, but these all have the same parent. I'd draw you the family tree, but it comes out as a straight line.
 
-Add it once and your package manager keeps my apps updated like everything else. On a mac this technically makes it Sweet Homebrew Alabama. Yes, I renamed an entire repository for that sentence.
+Anyway, you add it once, and after that your package manager keeps my apps updated like everything else. On a mac this technically makes it Sweet Homebrew Alabama, and yes, I renamed an entire repository for that sentence.
 
 ## What's in it
 
@@ -17,7 +17,7 @@ Add it once and your package manager keeps my apps updated like everything else.
 | [resa](https://github.com/clover1417/resa) | Block stinky ads in every app that uses the system proxy | `resa`. On linux the window is a separate package, `resa-desktop` |
 | [lunar and solar](https://github.com/clover1417/lunisolar) | View, play and edit media, capture and record the screen. Linux only | `lunar-media`, `solar`. Arch wants [every part by name](https://github.com/clover1417/lunisolar#install) |
 
-An app shows up here after its first release. Can't find one of these? Then it isn't out yet.
+An app shows up here after its first release, so if you can't find one of these, it just isn't out yet.
 
 ## Linux
 
@@ -25,9 +25,9 @@ An app shows up here after its first release. Can't find one of these? Then it i
 curl -fsSL https://raw.githubusercontent.com/clover1417/sweethome/main/setup.sh | sudo bash
 ```
 
-Works with apt, dnf, zypper and pacman on x86_64 and ARM64. It only adds the repository and its key. Installing something is up to you.
+It works with apt, dnf, zypper and pacman, on x86_64 and ARM64. All it does is add the repository and its key, so nothing gets installed until you ask for it.
 
-You should read a script before you run it as root, mine too. [Here it is](setup.sh), a few screens long. The only key it accepts is this one:
+You should always read a script before you run it as root, and that includes mine. [Here it is](setup.sh), it's only a few screens long. The only key it accepts is this one:
 
 ```text
 7D2E A9B1 09AA 2F88 BCB8  A5CC 8DA9 979C 3F77 576C
@@ -42,7 +42,7 @@ Then install and update as usual:
 | opensuse | `sudo zypper install mintop` | `sudo zypper update` |
 | arch, cachyos | `sudo pacman -Syu mintop` | `sudo pacman -Syu` |
 
-Not in the table? Every app also has a portable build on its release page. Those don't update themselves, so check back now and then.
+If your distro isn't in the table, every app also has a portable build on its release page. Those don't update themselves though, so check back now and then.
 
 To remove the repository and its key:
 
@@ -59,9 +59,9 @@ brew tap clover1417/sweethome https://github.com/clover1417/sweethome
 brew install mintop
 ```
 
-If you ever uninstall resa, run `resa cleanup` first and `brew uninstall resa` after. Homebrew can't do that part for you, and without it your mac keeps looking for a proxy that isn't there anymore.
+If you ever uninstall resa, run `resa cleanup` first and only then `brew uninstall resa`. Homebrew can't do that part for you, and if you skip it your mac keeps looking for a proxy that isn't there anymore.
 
-I don't pay apple for a developer account, so these builds aren't notarized. Homebrew still checks every download against the checksum published here.
+I don't pay apple for a developer account, so these builds aren't notarized. Homebrew still checks every download against the checksum published here, though.
 
 ## Windows
 
@@ -74,16 +74,16 @@ scoop install sweethome/mintop
 
 Scoop runs resa's cleanup for you when you uninstall it.
 
-Prefer a normal installer? Take the `.exe` from the app's release page.
+If you prefer a normal installer, take the `.exe` from the app's release page instead.
 
 ## Something broke?
 
-If something won't install or update, [open an issue here](https://github.com/clover1417/sweethome/issues). Tell me your distro and paste the full message, even the boring parts. Bugs in an app go to that app's own repository.
+If something won't install or update, [open an issue here](https://github.com/clover1417/sweethome/issues). Tell me your distro and paste the full message, even the boring parts. And if it's the app itself that's acting up, that goes to the app's own repository.
 
-How an app gets in here in the first place is in [RELEASING.md](RELEASING.md).
+If you're curious how an app gets in here in the first place, that's in [RELEASING.md](RELEASING.md).
 
 ## License
 
 [MIT](LICENSE). Take it if you want one of these for your own apps.
 
-The sign up top is real. [Famartin photographed it](https://commons.wikimedia.org/wiki/File:2016-03-22_20_57_36_%22Welcome_to_Sweet_Home_Alabama%22_sign_along_eastbound_Interstate_10_entering_Mobile_County,_Alabama_from_Jackson_County,_Mississippi.jpg) on Interstate 10 one night. I cropped it and added the line about the circular dependency. The picture with my change is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+The sign up top is real, by the way. [Famartin photographed it](https://commons.wikimedia.org/wiki/File:2016-03-22_20_57_36_%22Welcome_to_Sweet_Home_Alabama%22_sign_along_eastbound_Interstate_10_entering_Mobile_County,_Alabama_from_Jackson_County,_Mississippi.jpg) on Interstate 10 one night, and then I cropped it and added the line about the circular dependency. The picture with my change is [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
