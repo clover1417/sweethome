@@ -1,5 +1,6 @@
 name = "Glim"
-packages = ["glim-dictionary"]
+packages = ["glim-dict"]
+replaces = ["glim-dictionary"]
 architectures = ["x86_64", "aarch64"]
 license = "GPL-3.0-or-later"
 source = "https://github.com/clover1417/glim"

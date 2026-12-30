@@ -25,10 +25,13 @@ import key
 from feeds import output, run, sha
 
 
+GLIM = ("glim-dict", "glim-dictionary")
+
+
 class Naming(unittest.TestCase):
     def test_package_names(self):
         expected = {
-            "glim": ["glim-dictionary_amd64.deb", "Glim-macOS-arm64.zip", "Glim-macOS-x86_64.zip",
+            "glim": ["glim-dict_amd64.deb", "Glim-macOS-arm64.zip", "Glim-macOS-x86_64.zip",
                      "Glim-Windows-x64.zip"],
             "mintop": ["mintop_1.2.3-1_arm64.deb", "mintop-1.2.3-linux-armv7.tar.gz"],
             "resa": ["resa_1.2.3_amd64.deb", "resa-desktop_1.2.3_arm64.deb"],
@@ -113,7 +116,7 @@ echo {version} > %{{buildroot}}/usr/share/{name}/version
             (root / "usr/bin").mkdir()
             (root / "usr/bin/lunar").symlink_to("lunisolar")
         for arch in arches:
-            if name == "glim-dictionary":
+            if name in GLIM:
                 location = root / "opt/glim"
                 (location / "bin").mkdir(parents=True, exist_ok=True)
                 machine = 62 if arch == "x86_64" else 183
@@ -140,17 +143,17 @@ Architecture: {deb}
 Maintainer: Test <test@example.invalid>
 {conflict}Description: Test
 """)
-            stem = name if name == "glim-dictionary" else f"{name}_{deb_version}"
+            stem = name if name in GLIM else f"{name}_{deb_version}"
             run("dpkg-deb", "-Zxz", "--root-owner-group", "--build", root, folder / f"{stem}_{deb}.deb",
                 stdout=subprocess.DEVNULL)
-            if name == "glim-dictionary":
+            if name in GLIM:
                 with (folder / f"glim-linux-{arch}.tar.xz").open("wb") as stream:
                     run("ar", "p", folder / f"{stem}_{deb}.deb", "data.tar.xz", stdout=stream)
 
 
 def fixture(folder, name, version, arches=("x86_64", "aarch64")):
     folder.mkdir()
-    glim = name == "glim-dictionary"
+    glim = name in GLIM
     app = "glim" if glim else "lunisolar" if name == "lunar-media" else name
     native_fixture(folder, name, version, version if glim else version + "-1", arches)
     if name == "mintop":
@@ -262,8 +265,8 @@ class Releases(unittest.TestCase):
         config = patch.object(pub, "APPS", apps)
         config.start()
         cls.addClassCleanup(config.stop)
-        cls.old = fixture(cls.root / "old", "glim-dictionary", "1.2.3")
-        cls.new = fixture(cls.root / "new", "glim-dictionary", "1.2.4")
+        cls.old = fixture(cls.root / "old", "glim-dict", "1.2.3")
+        cls.new = fixture(cls.root / "new", "glim-dict", "1.2.4")
         cls.other = fixture(cls.root / "other", "other", "1.0.0")
 
     def setUp(self):
@@ -278,10 +281,10 @@ class Releases(unittest.TestCase):
         state = pub.restore(current)
         self.assertEqual(set(state["apps"]), {"glim", "other"})
         index = (current / "assets/Packages").read_text()
-        for name in ("glim-dictionary", "other"):
+        for name in ("glim-dict", "other"):
             self.assertEqual(index.count(f"Package: {name}\n"), 2)
-        self.assertTrue((current / "feeds/bucket/glim-dictionary.json").exists())
-        self.assertTrue((current / "feeds/Casks/glim-dictionary.rb").exists())
+        self.assertTrue((current / "feeds/bucket/glim-dict.json").exists())
+        self.assertTrue((current / "feeds/Casks/glim-dict.rb").exists())
 
     @unittest.skipUnless(os.geteuid() == 0, "pacman needs a disposable root namespace")
     def test_pacman_upgrade(self):
@@ -315,8 +318,8 @@ Server = {base}
 cp "{files}/$(basename "$1")" "$2"
 """)
         cmd = ["pacman", "--config", client, "--noconfirm"]
-        installed = work / "root/usr/share/glim-dictionary/version"
-        run(*cmd, "-Syu", "glim-dictionary")
+        installed = work / "root/usr/share/glim-dict/version"
+        run(*cmd, "-Syu", "glim-dict")
         self.assertEqual(installed.read_text(), "1.2.3")
         with key.isolated() as ci, patch.dict(os.environ, GNUPGHOME=str(ci)):
             key.gpg(ci, "--import", data=self.public)
@@ -325,7 +328,7 @@ cp "{files}/$(basename "$1")" "$2"
             self.release("new")
         run(*cmd, "-Syu")
         self.assertEqual(installed.read_text(), "1.2.4")
-        run(*cmd, "-R", "glim-dictionary")
+        run(*cmd, "-R", "glim-dict")
         self.assertFalse(installed.exists())
         pub.read_release(first / "assets")
 
@@ -338,13 +341,33 @@ cp "{files}/$(basename "$1")" "$2"
             for kind in ("deb", "rpm", "pacman"):
                 with self.subTest(arch=arch, kind=kind):
                     rows = {name: rest for name, *rest in live.plan(state, kind, arch)}
-                    current, previous, url, filename, digest = rows["glim-dictionary"]
+                    current, previous, url, filename, digest = rows["glim-dict"]
                     suffix = "" if kind == "deb" else "-1"
                     self.assertEqual((current, previous), ("1.2.4" + suffix, "1.2.3" + suffix))
                     self.assertEqual(url, pub.HUB + "/releases/download/other-v1.0.0")
                     self.assertEqual(digest, sha(parent / "assets/SHA256SUMS"))
                     self.assertTrue((parent / "assets" / filename).is_file())
                     self.assertEqual(rows["other"], ["1.0.0-1", "-", "-", "-", "-"])
+
+    def test_rename(self):
+        spec = pub.APPS / "glim.toml"
+        text = spec.read_text()
+        self.addCleanup(spec.write_text, text)
+        spec.write_text(re.sub("(?m)^packages.*\nreplaces.*$", 'packages = ["glim-dictionary"]', text))
+        before = fixture(self.root / "before", "glim-dictionary", "1.2.2")
+        pub.publish(self.store, "glim", "1.2.2", before)
+        spec.write_text(re.sub("(?m)^replaces.*\n", "", text))
+        with self.assertRaisesRegex(ValueError, "Cannot drop"):
+            self.release("old")
+        spec.write_text(text)
+        self.release("other")
+        self.release("old")
+        self.combined()
+        current = self.store / "current"
+        self.assertNotIn("glim-dictionary", (current / "assets/Packages").read_text())
+        self.assertFalse([p for p in current.rglob("glim-dictionary*")])
+        rows = {name: rest for name, *rest in live.plan(pub.restore(current), "rpm", "x86_64")}
+        self.assertEqual(rows["glim-dict"], ["1.2.3-1", "-", rows["glim-dict"][2], "-", rows["glim-dict"][4]])
 
     def test_parallel(self):
         with ThreadPoolExecutor(2) as pool:
@@ -382,7 +405,7 @@ cp "{files}/$(basename "$1")" "$2"
         self.assertFalse(any(p.name.endswith((".zip", ".tar.xz", ".exe", ".cdx.json"))
                              for p in assets.iterdir() if p.name != "feeds.zip"))
         base = pub.manifest("glim")["source"] + "/releases/download/v"
-        for path in ("bucket/glim-dictionary.json", "Casks/glim-dictionary.rb"):
+        for path in ("bucket/glim-dict.json", "Casks/glim-dict.rb"):
             self.assertIn(base, (snapshot / "feeds" / path).read_text())
 
     def collect(self, folder, app, version, *, annotated=False, ref=None, commit=None, repo=None,
@@ -666,7 +689,7 @@ cp "{files}/$(basename "$1")" "$2"
         state = {"apps": apps, "history": []}
         for arch in ("arm64", "x86_64"):
             self.assertEqual(list(live.plan(state, "brew", arch)),
-                             [("glim-dictionary", "--cask", "Glim.app"), ("mintop", "--formula", "-"),
+                             [("glim-dict", "--cask", "Glim.app"), ("mintop", "--formula", "-"),
                               ("resa", "--formula", "Resa.app")])
 
     def test_resa_programs(self):
