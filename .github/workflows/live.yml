@@ -16,7 +16,7 @@ jobs:
           - runner: ubuntu-24.04
             distro: {kind: pacman, image: 'archlinux:base'}
           - runner: ubuntu-24.04-arm
-            distro: {kind: pacman, image: 'ghcr.io/pkgforge-dev/archlinux:v2026.10.25@sha256:4924520f73886eb9cecef1039e29c659db9350ae6091474aa96fd2d32fc329e3'}
+            distro: {kind: pacman, image: 'menci/archlinuxarm:latest'}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
@@ -24,7 +24,7 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - name: Exercise the system package manager
+      - name: Package manager
         env:
           IMAGE: ${{ matrix.distro.image }}
           KIND: ${{ matrix.distro.kind }}
@@ -67,7 +67,6 @@ jobs:
               if ($LASTEXITCODE -or (Test-Path $dir) -or (Test-Path $shim)) { throw "Failed to remove $name" }
             }
           }
-          if (!(Test-Path "$env:SCOOP/apps/glim-dictionary/current/bin/glim.exe")) { throw 'Missing Glim' }
   brew:
     runs-on: ${{ matrix.runner }}
     strategy:

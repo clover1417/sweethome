@@ -7,3 +7,4 @@ portable_architectures = ["x86_64", "aarch64"]
 license = "GPL-3.0-or-later"
 source = "https://github.com/clover1417/lunisolar"
 description = "Media viewer, editor and screen recorder"
+source_archive = "{app}-v{version}-source.tar.gz"

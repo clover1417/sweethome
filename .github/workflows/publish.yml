@@ -5,40 +5,65 @@ on:
       app:
         type: choice
         required: true
-        options: [bootstrap, glim, mintop, resa, lunisolar]
+        options: [glim, mintop, resa, lunisolar]
       version:
-        description: X.Y.Z (omit for the signed Glim 0.3.0 bootstrap)
+        description: X.Y.Z
         type: string
-      run:
-        description: Successful release.yml run ID for the version tag (omit for bootstrap)
-        type: string
+        required: true
 permissions:
   contents: read
 concurrency:
   group: package-inventory
   queue: max
+env:
+  APP: ${{ inputs.app }}
+  VERSION: ${{ inputs.version }}
 jobs:
-  publish:
+  check:
     if: github.event.repository.html_url == 'https://github.com/clover1417/sweethome' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-24.04
+    container: archlinux:base
+    timeout-minutes: 60
+    outputs:
+      identity: ${{ steps.check.outputs.identity }}
+    steps:
+      - &tools
+        run: pacman -Syu --noconfirm git github-cli python dpkg rpm-tools createrepo_c binutils
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - run: python -B -m unittest -v
+      - name: Check the release
+        id: check
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export GNUPGHOME
+          GNUPGHOME=$(mktemp -d)
+          trap 'gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"' EXIT
+          gpg --batch --import sweethome.asc
+          python -B github.py
+  publish:
+    needs: check
     environment: package-signing
+    permissions:
+      contents: write
     runs-on: ubuntu-24.04
     container: archlinux:base
     timeout-minutes: 60
     steps:
-      - run: pacman -Syu --noconfirm git github-cli python dpkg rpm-tools createrepo_c binutils
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-      - run: python -B -m unittest -v
-      - name: Verify, sign and promote the complete snapshot
+      - *tools
+      - *checkout
+      - name: Sign and publish
         shell: bash
         env:
-          APP: ${{ inputs.app }}
-          VERSION: ${{ inputs.version }}
-          RUN_ID: ${{ inputs.run }}
+          APPROVED: ${{ needs.check.outputs.identity }}
           KEY: ${{ secrets.PACKAGE_SIGNING_KEY }}
-          GH_TOKEN: ${{ secrets.PACKAGE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
+          test -n "$APPROVED"
           export GNUPGHOME
           GNUPGHOME=$(mktemp -d)
           trap 'gpgconf --kill gpg-agent; rm -rf "$GNUPGHOME"' EXIT

@@ -1,14 +1,14 @@
 # Security
 
-Computers install what this repository signs, as root. If you see a way to abuse that, please tell me privately first: open the **Security** tab of this repository and choose **Report a vulnerability**. Only you and I can see it.
+Packages from here get installed as root. If you find a way to abuse that, please tell me privately first. Open the **Security** tab of this repository and choose **Report a vulnerability**. Only you and I will see it.
 
-## What I want to hear about right away
+I especially want to hear about these:
 
-- Something can be published without my approval, or without being the file that was tested.
-- A package manager accepts a file from here with a wrong or missing signature.
-- `setup.sh` trusts a key other than the one in the [README](README.md#linux), or changes more than it says.
-- Any sign that the signing key got out.
+- a way to publish something without my approval, or something other than the file that was tested
+- a package manager accepting a file from here with a wrong or missing signature
+- `setup.sh` trusting a key other than the one in the [README](README.md#linux), or changing more than it says
+- any sign that a signing key got out
 
-If the key ever gets out, I'll stop publishing, say so at the top of the README and explain how to remove it from your system.
+The key on github is a short-lived one. If it leaks, I'll revoke it and sign everything again with the next one, and then you'd have to run setup once more (I'll put that at the top of the README). If the main key ever leaks, I'll stop publishing, and the same place will tell you how to remove it from your system.
 
-A problem in one app belongs in the **Security** tab of that app.
+For a problem in one of the apps, use the **Security** tab of that app.
