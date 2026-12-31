@@ -1,0 +1,41 @@
+{
+    "version": "0.1.0",
+    "homepage": "https://github.com/clover1417/resa",
+    "license": "MIT",
+    "description": "Desktop filtering proxy",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/clover1417/resa/releases/download/v0.1.0/resa-0.1.0-windows-x64.zip",
+            "hash": "3ab1f214d81e917a78c9674534a806ddaaaff0e3c8e43ee2ae01b9a56cb7791c"
+        },
+        "arm64": {
+            "url": "https://github.com/clover1417/resa/releases/download/v0.1.0/resa-0.1.0-windows-arm64.zip",
+            "hash": "48fd5f87c7d9b0bad6ebc8e84732887b8707da03e5549c5ce404a0f7fea7b109"
+        }
+    },
+    "shortcuts": [
+        [
+            "resa-desktop.exe",
+            "Resa"
+        ]
+    ],
+    "bin": [
+        [
+            "resa.exe",
+            "resa"
+        ]
+    ],
+    "pre_uninstall": [
+        "if ($cmd -eq 'uninstall') {",
+        "    try {",
+        "        & \"$dir\\resa.exe\" cleanup",
+        "        if ($LASTEXITCODE -ne 0) { throw 'Cleanup failed.' }",
+        "    } catch {",
+        "        Write-Warning \"Cleanup failed. The Resa Personal CA, proxy and login settings may remain.\"",
+        "        if ((Read-Host 'Uninstall anyway? [y/N]') -notmatch '^(y|yes)$') {",
+        "            abort 'Uninstall cancelled.'",
+        "        }",
+        "    }",
+        "}"
+    ]
+}
