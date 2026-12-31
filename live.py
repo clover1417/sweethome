@@ -1,14 +1,15 @@
 """Select compatible Homebrew packages and each Linux package's immediate predecessor."""
 import json
+import os
 import platform
 import sys
 from pathlib import Path
 
 import feeds
-from publish import HUB
+from publish import HUB, manifest
 
 
-def plan(state, kind, arch):
+def plan(state, kind, arch, image=None):
     previous = {entry["app"]: entry for entry in state["history"]}
 
     def packages(spec, version):
@@ -28,17 +29,22 @@ def plan(state, kind, arch):
                 yield (spec["packages"][0], "--cask" if "app" in mac else "--formula",
                        mac.get("app", mac.get("bundle", "-")))
             continue
+        skip = ()
+        if kind == "deb" and image == "debian:bookworm":
+            skip = manifest(app).get("skip_bookworm", ())
         older, url = {}, "-"
         if old := previous.get(app):
             url = f"{HUB}/releases/download/{old['tag']}"
             before = spec | {"packages": old["packages"], "pacman_release": old["pacman_release"]}
             older = dict(packages(before, old["version"]))
         for name, (current, _) in packages(spec, record["version"]):
+            if name in skip:
+                continue
             prior, filename = older.get(name, ("-", "-"))
             yield name, current, prior, url, filename, old["digest"] if old else "-"
 
 
 if __name__ == "__main__":
     inventory = json.loads(Path(__file__).with_name("inventory.json").read_text())
-    for row in plan(inventory, sys.argv[1], platform.machine()):
+    for row in plan(inventory, sys.argv[1], platform.machine(), os.environ.get("IMAGE")):
         print(*row)

@@ -349,6 +349,24 @@ cp "{files}/$(basename "$1")" "$2"
                     self.assertTrue((parent / "assets" / filename).is_file())
                     self.assertEqual(rows["other"], ["1.0.0-1", "-", "-", "-", "-"])
 
+    def test_live_debian(self):
+        spec = pub.manifest("resa")
+        spec.pop("skip_bookworm", None)  # Already published without this field.
+        spec["packages"].append("resa-extra")
+        state = {"apps": {"resa": {"version": "0.1.0", "spec": spec}}, "history": []}
+        for arch in ("x86_64", "aarch64"):
+            bookworm = live.plan(state, "deb", arch, "debian:bookworm")
+            trixie = live.plan(state, "deb", arch, "debian:trixie")
+            self.assertEqual([row[0] for row in bookworm], ["resa", "resa-extra"])
+            self.assertEqual([row[0] for row in trixie], ["resa", "resa-desktop", "resa-extra"])
+
+    def test_skip_bookworm(self):
+        spec = pub.manifest("resa")
+        for invalid in ("resa-desktop", ["mintop"]):
+            with patch.object(tomllib, "loads", return_value=spec | {"skip_bookworm": invalid}):
+                with self.assertRaisesRegex(ValueError, "skip_bookworm"):
+                    pub.manifest("resa")
+
     def test_rename(self):
         spec = pub.APPS / "glim.toml"
         text = spec.read_text()

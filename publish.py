@@ -30,6 +30,9 @@ def manifest(app):
     require(spec["architectures"] == list(feeds.ARCHES)[:2], "Both Linux architectures required")
     require(spec["packages"] and all(re.fullmatch("[a-z0-9][a-z0-9-]*", p) for p in spec["packages"]),
             "Invalid package list")
+    skip = spec.get("skip_bookworm", [])
+    require(isinstance(skip, list) and all(name in spec["packages"] for name in skip),
+            f"{app}: skip_bookworm must list packages from this app")
     return spec
 
 

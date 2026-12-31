@@ -1,5 +1,6 @@
 name = "Resa"
 packages = ["resa", "resa-desktop"]
+skip_bookworm = ["resa-desktop"]
 architectures = ["x86_64", "aarch64"]
 portable_architectures = ["x86_64", "aarch64"]
 portable_helpers = ["resa-core", "resa-desktop"]

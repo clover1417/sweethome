@@ -10,6 +10,7 @@ jobs:
         runner: [ubuntu-24.04, ubuntu-24.04-arm]
         distro:
           - {kind: deb, image: 'debian:bookworm'}
+          - {kind: deb, image: 'debian:trixie'}
           - {kind: rpm, image: 'registry.fedoraproject.org/fedora:44@sha256:6bd89eced4fc98766abb5cced89899520fb4bed71e6c393e889b06bfb951bcd1'}
           - {kind: rpm, image: 'opensuse/leap:16.0'}
         include:

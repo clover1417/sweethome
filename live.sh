@@ -103,5 +103,6 @@ bash -s -- "${names[@]}" < /feeds/setup.sh
 for name in "${names[@]}"; do check_version "$name" "${current[$name]}"; done
 if [[ -v current[glim-dict] ]]; then glim-dict --help; fi
 if [[ -v current[lunar-media] ]]; then test -x /usr/bin/lunar; fi
+if [[ -v current[resa] ]] && command -v apt-get >/dev/null; then resa --version | grep -Fx "Resa ${current[resa]}"; fi
 remove_packages "${names[@]}"
 bash /feeds/setup.sh --remove
