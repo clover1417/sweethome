@@ -229,7 +229,7 @@ else
     echo "To remove the repository: curl -fsSL $raw/setup.sh | sudo bash -s -- --remove"
 fi
 if [[ $manager == apt-get && -z $root ]]; then
-    apt-get -qq -o "Dir::Etc::sourcelist=$etc/$filename" -o Dir::Etc::sourceparts=- update --error-on=any ||
+    apt-get -qq --no-list-cleanup -o "Dir::Etc::sourcelist=$etc/$filename" -o Dir::Etc::sourceparts=- update --error-on=any ||
         die "APT could not refresh sweethome. Check your connection and run sudo apt update before installing an app."
 fi
 
