@@ -45,11 +45,11 @@
       "version": "0.4.2"
     },
     "lunisolar": {
-      "checksums": "86d2e47ac1036b3e73fa397705b99629ecf69375fd9a73c10c2f5d276ed382c8",
+      "checksums": "087e42d6cc22432cf17e4a8aae399724b6bb3e78c8175e5a448cd661c7666ac7",
       "provenance": {
-        "attestation": "a67b42b8c4dfd0aa7c4974fda83ec7259a47d66dc01c1b88cfa9242154d85b96",
-        "commit": "52e6a7cd70805cc88446a03d4030e3ea84f2f4ff",
-        "invocation": "https://github.com/clover1417/lunisolar/actions/runs/52742310771/attempts/2"
+        "attestation": "7db9bcc76e40aeb85500b97affc7625ce8106397befcbfb0e439a96270b57199",
+        "commit": "b34c4601cadbc527bea928d24816c669ec122ba6",
+        "invocation": "https://github.com/clover1417/lunisolar/actions/runs/52798636697/attempts/1"
       },
       "spec": {
         "architectures": [
@@ -80,7 +80,7 @@
         "source": "https://github.com/clover1417/lunisolar",
         "source_archive": "{app}-v{version}-source.tar.gz"
       },
-      "version": "0.1.0"
+      "version": "0.1.1"
     },
     "mintop": {
       "checksums": "1d2c0a0e8a51f714194e13ec0cc7e6723b8a1ea13b181b6ee563b1b82afb2570",
@@ -144,9 +144,26 @@
       "pacman_release": 1,
       "tag": "lunisolar-v0.1.0",
       "version": "0.4.1"
+    },
+    {
+      "app": "lunisolar",
+      "digest": "9caad7e87f2fc97289fcda37c08c7b1fbc43ad97c2b0204b3f98b28c17cc12e1",
+      "packages": [
+        "lunisolar",
+        "lunar-media",
+        "lunar-gui",
+        "lunar-playback",
+        "solar",
+        "solar-record",
+        "lunar-text",
+        "lunar-ocr-data"
+      ],
+      "pacman_release": 8,
+      "tag": "glim-v0.4.2",
+      "version": "0.1.0"
     }
   ],
-  "parent": "lunisolar-v0.1.0",
+  "parent": "glim-v0.4.2",
   "signer": "60B6BA7C07E5F14FFBE259A6D66D7A303273AD29",
-  "tag": "glim-v0.4.2"
+  "tag": "lunisolar-v0.1.1"
 }
