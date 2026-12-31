@@ -122,6 +122,66 @@
         }
       },
       "version": "0.1.0"
+    },
+    "resa": {
+      "checksums": "27216d5edef75028966ec86dd4d73edec7e490f96a35431987c23f5689113d0c",
+      "provenance": {
+        "attestation": "8b35ea6aa195877ecdcca3d3e9cabedc0ad0873d5154f2cb870001919f5ce9b5",
+        "commit": "886a074c795ffa5dfc7eff10b1a40a776ba340d4",
+        "invocation": "https://github.com/clover1417/resa/actions/runs/52845486232/attempts/18"
+      },
+      "spec": {
+        "architectures": [
+          "x86_64",
+          "aarch64"
+        ],
+        "description": "Desktop filtering proxy",
+        "license": "MIT",
+        "mac": {
+          "architectures": [
+            "aarch64",
+            "x86_64"
+          ],
+          "bin": "resa-cli",
+          "bundle": "Resa.app",
+          "caveats": "Run resa gui to open the window.\nBefore uninstalling, quit Resa and run resa cleanup.\nOtherwise the Resa Personal CA, proxy and login settings can remain.\n",
+          "helpers": [
+            "Resa",
+            "resa-core",
+            "resa-platform"
+          ]
+        },
+        "name": "Resa",
+        "packages": [
+          "resa",
+          "resa-desktop"
+        ],
+        "portable_architectures": [
+          "x86_64",
+          "aarch64"
+        ],
+        "portable_helpers": [
+          "resa-core",
+          "resa-desktop"
+        ],
+        "source": "https://github.com/clover1417/resa",
+        "windows": {
+          "architectures": [
+            "x64",
+            "arm64"
+          ],
+          "bin": "resa.exe",
+          "cleanup": "cleanup",
+          "cleanup_warning": "The Resa Personal CA, proxy and login settings may remain.",
+          "helpers": [
+            "resa-core.exe",
+            "resa-platform.exe"
+          ],
+          "notices": "THIRD-PARTY.txt",
+          "shortcut": "resa-desktop.exe"
+        }
+      },
+      "version": "0.1.0"
     }
   },
   "history": [
@@ -163,7 +223,7 @@
       "version": "0.1.0"
     }
   ],
-  "parent": "glim-v0.4.2",
+  "parent": "lunisolar-v0.1.1",
   "signer": "60B6BA7C07E5F14FFBE259A6D66D7A303273AD29",
-  "tag": "lunisolar-v0.1.1"
+  "tag": "resa-v0.1.0"
 }
