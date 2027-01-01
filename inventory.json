@@ -83,11 +83,11 @@
       "version": "0.1.1"
     },
     "mintop": {
-      "checksums": "1d2c0a0e8a51f714194e13ec0cc7e6723b8a1ea13b181b6ee563b1b82afb2570",
+      "checksums": "25a53a3d9eb40bd3fa9f54ec5f1351d287bbc183a9244c6fc6427a3b5597141f",
       "provenance": {
-        "attestation": "86085059f33a602afc098da1fbc24868429e135c81647cf28bdc2da8fc408559",
-        "commit": "e3acf454ca89100d7ed9995b3a102e72ca173bbf",
-        "invocation": "https://github.com/clover1417/mintop/actions/runs/52689797787/attempts/1"
+        "attestation": "6619c4748fc6f3e81d1c860dd1edacccf4ad56758a8218cafdb30444a0e163c0",
+        "commit": "d05b408540d457774b260611801a3217170fde27",
+        "invocation": "https://github.com/clover1417/mintop/actions/runs/52997301454/attempts/6"
       },
       "spec": {
         "architectures": [
@@ -121,7 +121,7 @@
           "bin": "mintop.exe"
         }
       },
-      "version": "0.1.0"
+      "version": "0.2.0"
     },
     "resa": {
       "checksums": "27216d5edef75028966ec86dd4d73edec7e490f96a35431987c23f5689113d0c",
@@ -231,9 +231,19 @@
       "pacman_release": 1,
       "tag": "resa-v0.1.0",
       "version": "0.4.2"
+    },
+    {
+      "app": "mintop",
+      "digest": "8fdee65021f54c75f0ba52d0a415a793546ac822075537259a949615a3013e19",
+      "packages": [
+        "mintop"
+      ],
+      "pacman_release": 1,
+      "tag": "glim-v0.4.3",
+      "version": "0.1.0"
     }
   ],
-  "parent": "resa-v0.1.0",
+  "parent": "glim-v0.4.3",
   "signer": "60B6BA7C07E5F14FFBE259A6D66D7A303273AD29",
-  "tag": "glim-v0.4.3"
+  "tag": "mintop-v0.2.0"
 }

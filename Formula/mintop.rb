@@ -1,17 +1,17 @@
 class Mintop < Formula
   desc "Terminal task manager and resource monitor"
   homepage "https://github.com/clover1417/mintop"
-  version "0.1.0"
+  version "0.2.0"
   license "MIT"
 
   on_macos do
     on_arm do
       url "https://github.com/clover1417/mintop/releases/download/v#{version}/mintop-#{version}-macos-aarch64.tar.gz"
-      sha256 "028b99df1aefc25cff4657ea7d7ad71017e03721aa014108bf8c03627ba21a9a"
+      sha256 "5a40428fb7c6dd34abf21226d4a3c117342dbf12ca3f16bfc7d070ac4d246781"
     end
     on_intel do
       url "https://github.com/clover1417/mintop/releases/download/v#{version}/mintop-#{version}-macos-x86_64.tar.gz"
-      sha256 "ef5afea1dfff07efcbf6be7f7ce59d178a0b6a20484d414548e82db73e40e08c"
+      sha256 "a48ecf725ff2713d40c81b59e43b811e7a38d3fc7e8bddaffc80d1e07245bf22"
     end
   end
 
