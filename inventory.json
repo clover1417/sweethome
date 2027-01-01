@@ -1,11 +1,11 @@
 {
   "apps": {
     "glim": {
-      "checksums": "e810711bf037778df25895fad9bc6072175fd02374155c47821a101c6ee44abe",
+      "checksums": "24fc22c31f6eb3c3a40da5d05e8fe36053175d43c893e6d14973518d65da9c6f",
       "provenance": {
-        "attestation": "fd9df926c47d57e48cdf7d88727b250a7dc1ff1af4c1bec7a6af8965580c61a2",
-        "commit": "432cbf76791953a69f8b69d2c52c033f9069655e",
-        "invocation": "https://github.com/clover1417/glim/actions/runs/52768695710/attempts/6"
+        "attestation": "63f2e74ffaafeb10e006a33b8adc70a920e6984c95b2d1fbb8dcde979ab1977b",
+        "commit": "efc9ed59b60d396634152f293a629dd2c3da36e6",
+        "invocation": "https://github.com/clover1417/glim/actions/runs/52984996786/attempts/1"
       },
       "spec": {
         "architectures": [
@@ -42,7 +42,7 @@
           "shortcut": "bin/glimw.exe"
         }
       },
-      "version": "0.4.2"
+      "version": "0.4.3"
     },
     "lunisolar": {
       "checksums": "087e42d6cc22432cf17e4a8aae399724b6bb3e78c8175e5a448cd661c7666ac7",
@@ -221,9 +221,19 @@
       "pacman_release": 8,
       "tag": "glim-v0.4.2",
       "version": "0.1.0"
+    },
+    {
+      "app": "glim",
+      "digest": "57b9b8c989d1d4dd2c740eb21cf5781c66caa82f09bce6676107347113ab3774",
+      "packages": [
+        "glim-dict"
+      ],
+      "pacman_release": 1,
+      "tag": "resa-v0.1.0",
+      "version": "0.4.2"
     }
   ],
-  "parent": "lunisolar-v0.1.1",
+  "parent": "resa-v0.1.0",
   "signer": "60B6BA7C07E5F14FFBE259A6D66D7A303273AD29",
-  "tag": "resa-v0.1.0"
+  "tag": "glim-v0.4.3"
 }
