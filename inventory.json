@@ -83,11 +83,11 @@
       "version": "0.1.1"
     },
     "mintop": {
-      "checksums": "25a53a3d9eb40bd3fa9f54ec5f1351d287bbc183a9244c6fc6427a3b5597141f",
+      "checksums": "2caac5539a482b0b806ac89fb1fe6c4bbbe6a16432a0adf7e624321a22c5e39e",
       "provenance": {
-        "attestation": "6619c4748fc6f3e81d1c860dd1edacccf4ad56758a8218cafdb30444a0e163c0",
-        "commit": "d05b408540d457774b260611801a3217170fde27",
-        "invocation": "https://github.com/clover1417/mintop/actions/runs/52997301454/attempts/6"
+        "attestation": "135b1941eee3d3dfbe38c4c890e8e689429acd2ab5c8b3bd0ede4741470f3ab0",
+        "commit": "46ae6ef8f300d6873fcb26fb3d3ceb64b7ded0d9",
+        "invocation": "https://github.com/clover1417/mintop/actions/runs/53095184166/attempts/1"
       },
       "spec": {
         "architectures": [
@@ -121,7 +121,7 @@
           "bin": "mintop.exe"
         }
       },
-      "version": "0.2.0"
+      "version": "0.2.1"
     },
     "resa": {
       "checksums": "27216d5edef75028966ec86dd4d73edec7e490f96a35431987c23f5689113d0c",
@@ -241,9 +241,19 @@
       "pacman_release": 1,
       "tag": "glim-v0.4.3",
       "version": "0.1.0"
+    },
+    {
+      "app": "mintop",
+      "digest": "ca14e113148a1caf1a48c33fa9a36f84f4c91c282a64aa73e5601b9b3a9862e9",
+      "packages": [
+        "mintop"
+      ],
+      "pacman_release": 1,
+      "tag": "mintop-v0.2.0",
+      "version": "0.2.0"
     }
   ],
-  "parent": "glim-v0.4.3",
+  "parent": "mintop-v0.2.0",
   "signer": "60B6BA7C07E5F14FFBE259A6D66D7A303273AD29",
-  "tag": "mintop-v0.2.0"
+  "tag": "mintop-v0.2.1"
 }
